@@ -68,6 +68,21 @@ class DebWatcher(unittest.TestCase):
         self.assertIn("aarch64-linux-gnu", script)
         self.assertTrue(os.access(self.launchers / "tuxracer.sh", os.X_OK))
 
+    def test_macos_appledouble_files_are_not_packages(self):
+        """A Mac copying to a FAT card leaves ._<name>.deb beside each .deb: it is neither installed, nor counted, nor tried again each boot."""
+        (self.debs / "a.deb").write_bytes(b"x")
+        (self.debs / "._a.deb").write_bytes(b"\x00\x05\x16\x07")
+        (self.debs / "._b.deb").write_bytes(b"\x00\x05\x16\x07")
+        self.assertEqual(self.mod.pending_count(), 1)
+        tried = []
+        real = self.mod.extract
+        self.mod.extract = lambda deb, dest: tried.append(deb.name) or real(deb, dest)
+        self.assertEqual(self.mod.process_debs(), 1)
+        self.assertEqual(tried, ["a.deb"])
+        self.assertFalse((self.apps / "._a").exists() or (self.apps / "._b").exists())
+        self.assertFalse((self.launchers / "._a.sh").exists())
+        self.assertEqual(self.mod.pending_count(), 0)
+
     def test_unchanged_deb_is_not_extracted_again(self):
         (self.debs / "a.deb").write_bytes(b"x")
         self.mod.process_debs()

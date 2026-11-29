@@ -284,12 +284,18 @@ def process_debs() -> int:
         _unreport()
 
 
+def package_files(folder: Path) -> list:
+    """The .deb files in a native_deb folder, sorted, without macOS's AppleDouble copies: a Mac writing to a FAT card leaves a 4 KB
+    `._<name>.deb` beside each file it copies, which is no package and would fail to extract on every boot."""
+    return sorted(d for d in folder.glob("*.deb") if not d.name.startswith("._"))
+
+
 def pending_count() -> int:
     """How many packages the next process_debs must extract (a new or replaced deb); nothing is changed."""
     found = {}
     for folder in (DEFAULT_DEB_DIR, DEB_DIR, DEB_DIR2):
         if folder.is_dir():
-            for d in sorted(folder.glob("*.deb")):
+            for d in package_files(folder):
                 found.setdefault(d.stem, []).append((d, folder))
     n = 0
     for name, c in found.items():
@@ -308,7 +314,7 @@ def _process_debs() -> int:
     found = {}
     for folder in (DEFAULT_DEB_DIR, DEB_DIR, DEB_DIR2):      # later wins on a tie: a card replaces a built-in
         if folder.is_dir():
-            for d in sorted(folder.glob("*.deb")):
+            for d in package_files(folder):
                 found.setdefault(d.stem, []).append((d, folder))
     debs = {name: pick(c) for name, c in found.items()}
     installed = 0
