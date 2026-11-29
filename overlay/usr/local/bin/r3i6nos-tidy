@@ -1,0 +1,243 @@
+#!/usr/bin/env python3
+"""r3i6nos-tidy - remove what a computer leaves on the cards that has no use on r3i6nos (docs/STORAGE.md, "Housekeeping at boot").
+
+    r3i6nos-tidy boot      at boot (r3i6nos-tidy.service, as root, beside the menu): tidies the BOOT partition (/boot) and the cards
+                           r3i6nos-cards mounted (/roms, /roms2); what it did goes to /run/r3i6nos/tidy and the journal
+    r3i6nos-tidy status    print /run/r3i6nos/tidy
+    r3i6nos-tidy --dry-run DIR...   list what would go from DIR (any folder), and change nothing
+
+What goes, and only when the file's own bytes say it is that file (a file of yours that only has the name is left alone):
+
+- `._<name>` AppleDouble files (macOS writes one beside every file it copies to FAT or exFAT; the menu, deb_watcher and Commander
+  would take `._Game.love` for a game): only a regular file that starts with the AppleDouble magic 00 05 16 07.
+- `.DS_Store` (Finder's view settings): only a regular file that starts with 00 00 00 01 "Bud1".
+- `Thumbs.db` and `ehthumbs.db` (Windows' picture thumbnails): only a regular file that starts with the OLE signature D0 CF 11 E0.
+- At a volume's root only: the folders `.fseventsd`, `.Spotlight-V100` and `.TemporaryItems` (macOS's change log, search index and temporary
+  files; a Mac makes them again when it needs them).
+
+Never touched: a computer's waste bin (`.Trashes`, `$RECYCLE.BIN`, `.Trash-*`: what was deleted there can still be put back there),
+`System Volume Information`, anything behind a symbolic link, another filesystem mounted below, and every other file. This is CLAUDE.md
+rule 7's fifth exception. It never fails the boot: an error is written down and skipped.
+
+Standard library only (it runs at boot on a 1 GB board). Overrides, for tests: R3I6NOS_BOOT (/boot), R3I6NOS_CARDS_STATE
+(/run/r3i6nos/cards), R3I6NOS_SETUP_SOURCE (/run/r3i6nos/setup-source), R3I6NOS_TIDY_STATE (/run/r3i6nos/tidy), R3I6NOS_PROC (/proc).
+"""
+import os
+import shutil
+import stat
+import sys
+import time
+from pathlib import Path
+
+ENV = os.environ.get
+BOOT = ENV("R3I6NOS_BOOT", "/boot")
+CARDS = Path(ENV("R3I6NOS_CARDS_STATE", "/run/r3i6nos/cards"))
+SETUP_SOURCE = Path(ENV("R3I6NOS_SETUP_SOURCE", "/run/r3i6nos/setup-source"))
+STATE = Path(ENV("R3I6NOS_TIDY_STATE", "/run/r3i6nos/tidy"))
+PROC = Path(ENV("R3I6NOS_PROC", "/proc"))
+
+APPLEDOUBLE = b"\x00\x05\x16\x07"
+DS_STORE = b"\x00\x00\x00\x01Bud1"
+OLE = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
+THUMBS = {"thumbs.db", "ehthumbs.db"}
+ROOT_DIRS = {".fseventsd", ".spotlight-v100", ".temporaryitems"}
+# A waste bin is a person's to empty; System Volume Information is Windows' and harmless. Not walked into, not removed.
+KEEP_DIRS = {".trashes", "$recycle.bin", "system volume information"}
+
+
+def log(msg):
+    print(f"r3i6nos-tidy: {msg}", file=sys.stderr)
+
+
+def starts_with(path, magic):
+    try:
+        with open(path, "rb") as f:
+            return f.read(len(magic)) == magic
+    except OSError:
+        return False
+
+
+def litter_file(path, name):
+    """Why this file is platform litter ("AppleDouble", ...), or None to keep it."""
+    low = name.lower()
+    if name.startswith("._") and starts_with(path, APPLEDOUBLE):
+        return "AppleDouble"
+    if low == ".ds_store" and starts_with(path, DS_STORE):
+        return ".DS_Store"
+    if low in THUMBS and starts_with(path, OLE):
+        return "Thumbs.db"
+    return None
+
+
+def kept_dir(name):
+    low = name.lower()
+    return low in KEEP_DIRS or low.startswith(".trash-")
+
+
+def tree_size(path):
+    total = 0
+    for root, _, files in os.walk(path):
+        for f in files:
+            try:
+                total += os.lstat(os.path.join(root, f)).st_size
+            except OSError:
+                pass
+    return total
+
+
+def tidy(top, dry_run=False):
+    """Remove the litter under top (one filesystem, no symlinks followed). Returns a dict of counts and the paths removed."""
+    out = {"files": 0, "dirs": 0, "bytes": 0, "errors": 0, "removed": []}
+    try:
+        top_dev = os.lstat(top).st_dev
+    except OSError as e:
+        log(f"{top}: {e}")
+        out["errors"] += 1
+        return out
+
+    def gone(path, size, is_dir):
+        out["dirs" if is_dir else "files"] += 1
+        out["bytes"] += size
+        out["removed"].append(path)
+
+    for root, dirs, files in os.walk(top, onerror=lambda e: out.__setitem__("errors", out["errors"] + 1)):
+        keep = []
+        for d in dirs:
+            p = os.path.join(root, d)
+            try:
+                st = os.lstat(p)
+            except OSError:
+                out["errors"] += 1
+                continue
+            if not stat.S_ISDIR(st.st_mode) or st.st_dev != top_dev or kept_dir(d):
+                continue  # a symlink, another filesystem mounted here, or a waste bin: never walked into
+            if root == top and d.lower() in ROOT_DIRS:
+                size = tree_size(p)
+                if dry_run:
+                    gone(p, size, True)
+                    continue
+                try:
+                    shutil.rmtree(p)
+                    gone(p, size, True)
+                except OSError as e:
+                    log(f"could not remove {p}: {e}")
+                    out["errors"] += 1
+                continue
+            keep.append(d)
+        dirs[:] = keep
+        for f in files:
+            p = os.path.join(root, f)
+            try:
+                st = os.lstat(p)
+            except OSError:
+                continue
+            if not stat.S_ISREG(st.st_mode) or not litter_file(p, f):
+                continue
+            if dry_run:
+                gone(p, st.st_size, False)
+                continue
+            try:
+                os.remove(p)
+                gone(p, st.st_size, False)
+            except OSError as e:
+                log(f"could not remove {p}: {e}")
+                out["errors"] += 1
+    return out
+
+
+def read_kv(path):
+    out = {}
+    try:
+        text = Path(path).read_text()
+    except OSError:
+        return out
+    for line in text.splitlines():
+        k, sep, v = line.partition("=")
+        if sep:
+            out[k.strip()] = v.strip()
+    return out
+
+
+def mount_points():
+    out = set()
+    try:
+        text = (PROC / "mounts").read_text()
+    except OSError:
+        return out
+    for line in text.splitlines():
+        p = line.split()
+        if len(p) >= 2:
+            out.add(p[1].replace("\\040", " "))
+    return out
+
+
+def targets():
+    """[(label, path)]: the BOOT partition and each card r3i6nos-cards mounted, only those mounted now."""
+    m = mount_points()
+    cards = read_kv(CARDS)
+    out = []
+    if BOOT in m:
+        out.append(("boot", BOOT))
+    for key, label in (("SYSTEM_AT", "system"), ("DATA_AT", "data")):
+        at = cards.get(key, "none")
+        if at != "none" and at in m and all(at != p for _, p in out):
+            out.append((label, at))
+    return out
+
+
+def write_state(lines):
+    STATE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = STATE.with_name(STATE.name + ".tmp")
+    tmp.write_text("".join(f"{line}\n" for line in lines))
+    tmp.chmod(0o644)
+    os.replace(tmp, STATE)
+
+
+def boot():
+    t0 = time.monotonic()
+    lines = []
+    if SETUP_SOURCE.exists():
+        lines.append("SKIPPED=setup boot")
+    else:
+        for label, path in targets():
+            r = tidy(path)
+            lines.append(f"{label.upper()}={path} files={r['files']} dirs={r['dirs']} bytes={r['bytes']} errors={r['errors']}")
+            if r["files"] or r["dirs"]:
+                log(f"{path}: removed {r['files']} files and {r['dirs']} folders ({r['bytes']} bytes) a computer left")
+            for p in r["removed"][:50]:
+                log(f"removed {p}")
+    lines.append(f"SECONDS={time.monotonic() - t0:.1f}")
+    try:
+        write_state(lines)
+    except OSError as e:
+        log(f"could not write {STATE}: {e}")
+    return 0
+
+
+def main(argv):
+    if len(argv) == 2 and argv[1] == "boot":
+        try:
+            return boot()
+        except Exception as e:  # never fail the boot
+            log(f"failed: {e}")
+            return 0
+    if len(argv) == 2 and argv[1] == "status":
+        try:
+            print(STATE.read_text(), end="")
+            return 0
+        except OSError:
+            print(f"r3i6nos-tidy has not run (no {STATE})")
+            return 1
+    if len(argv) >= 3 and argv[1] == "--dry-run":
+        for top in argv[2:]:
+            r = tidy(top, dry_run=True)
+            for p in r["removed"]:
+                print(p)
+            print(f"{top}: {r['files']} files and {r['dirs']} folders, {r['bytes']} bytes", file=sys.stderr)
+        return 0
+    print("usage: r3i6nos-tidy boot | status | --dry-run DIR...", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

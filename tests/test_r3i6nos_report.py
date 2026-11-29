@@ -72,7 +72,7 @@ class Fake(unittest.TestCase):
         for f in ("systemctl", "systemd-analyze", "r3i6nos-sound", "r3i6nos-clock"):
             (t / "bin" / f).chmod(0o755)
         self.env = {"R3I6NOS_ETC": str(t / "etc"), "R3I6NOS_PROC": str(t / "proc"), "R3I6NOS_SYS": str(t / "sys"), "R3I6NOS_DEV": str(t / "dev"),
-                    "R3I6NOS_CARDS_STATE": str(t / "run/cards"), "R3I6NOS_REPORT_MB": "2", "R3I6NOS_SOUND": str(t / "bin/r3i6nos-sound"), "R3I6NOS_CLOCK": str(t / "bin/r3i6nos-clock"),
+                    "R3I6NOS_CARDS_STATE": str(t / "run/cards"), "R3I6NOS_TIDY_STATE": str(t / "run/tidy"), "R3I6NOS_REPORT_MB": "2", "R3I6NOS_SOUND": str(t / "bin/r3i6nos-sound"), "R3I6NOS_CLOCK": str(t / "bin/r3i6nos-clock"),
                     "R3I6NOS_BOOTSTATE": str(t / "run/boot-state"), "R3I6NOS_REPORT_POWER_S": "0.3",
                     "R3I6NOS_PERSIST": str(t / "bin/r3i6nos-persist"), "R3I6NOS_FFMPEG": str(t / "bin/ffmpeg"), "R3I6NOS_LDCONFIG": str(t / "bin/ldconfig"), "R3I6NOS_VIDEO_BENCH": "0", "R3I6NOS_VIDEO_FRAMES": "3", "PATH": f"{t / 'bin'}:{os.environ.get('PATH', '')}"}
 
@@ -122,6 +122,15 @@ class SystemReport(Fake):
         self.assertIn("INFO backup of the original: none", text)
         self.assertIn("INFO this boot: normal, mmcblk0 has its own bootloader", text)
         self.assertIn("PASS setup report on BOOT: 12 PASS, 0 FAIL", text)
+
+    def test_storage_says_what_housekeeping_removed(self):
+        self.report()
+        self.assertIn("INFO housekeeping: no ", self.text(self.t / "sys2/r3i6nos"))
+        (self.t / "run/tidy").write_text("BOOT=/boot files=3 dirs=1 bytes=12288 errors=0\nSECONDS=0.4\n")
+        self.report()
+        text = self.text(self.t / "sys2/r3i6nos")
+        self.assertIn("INFO housekeeping boot: /boot files=3 dirs=1 bytes=12288 errors=0", text)
+        self.assertIn("INFO housekeeping seconds: 0.4", text)
 
     def test_written_on_the_data_card_with_every_section(self):
         self.report()

@@ -190,6 +190,9 @@ ln -sfn /etc/systemd/system/r3i6nos-bootlog.service \
     "$ROOTFS/etc/systemd/system/multi-user.target.wants/r3i6nos-bootlog.service"
 ln -sfn /etc/systemd/system/r3i6nos-cards.service \
     "$ROOTFS/etc/systemd/system/multi-user.target.wants/r3i6nos-cards.service"
+# Housekeeping (docs/STORAGE.md): the ._, .DS_Store and Thumbs.db files a computer left on BOOT and the cards go, beside the menu.
+ln -sfn /etc/systemd/system/r3i6nos-tidy.service \
+    "$ROOTFS/etc/systemd/system/multi-user.target.wants/r3i6nos-tidy.service"
 # The console prepares its own card from the original (docs/TWO-SLOT-SETUP.md): a no-op on every ordinary boot.
 ln -sfn /etc/systemd/system/r3i6nos-setup.service \
     "$ROOTFS/etc/systemd/system/multi-user.target.wants/r3i6nos-setup.service"

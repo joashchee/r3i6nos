@@ -1,0 +1,16 @@
+[Unit]
+Description=Remove what a computer left on the cards (macOS ._ and .DS_Store files, Windows Thumbs.db)
+Documentation=file:/usr/local/bin/r3i6nos-tidy
+# Runs once the cards are mounted, beside the menu (not before it): the menu, deb_watcher and the apps already skip ._ files, so the
+# start is never held back for a walk over a big card.
+After=local-fs.target boot.mount r3i6nos-cards.service
+Wants=r3i6nos-cards.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/r3i6nos-tidy boot
+Nice=19
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=multi-user.target

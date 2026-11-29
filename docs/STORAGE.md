@@ -12,7 +12,7 @@ The R36S has two microSD slots. r3i6nos gives each card one job, so the boot car
 Everything a person adds from day to day goes on the data card, or over SSH (`docs/NETWORK.md`). Both cards have the same folders:
 `Love 11.5/`, `Love 12.0/`, `native_deb/`, and one `<App>/` folder per app for its data.
 
-Rule 7 holds on both cards: boot only mounts them, and r3i6nos never formats, repartitions or relabels either card **by itself**. The one way it formats the data card is a person choosing **Settings > Data card > Format** (below).
+Rule 7 holds on both cards: boot only mounts them, and r3i6nos never formats, repartitions or relabels either card **by itself**. The one way it formats the data card is a person choosing **Settings > Data card > Format** (below). The one thing boot deletes is the litter a computer leaves (`._`, `.DS_Store`, ...; "Housekeeping at boot", below).
 
 ## Format the data card (Settings > Data card, 2026-11-16)
 
@@ -32,6 +32,21 @@ How it works (`overlay/usr/local/bin/r3i6nos-format`, the same two-file protocol
 **When a restart is needed.** After writing the table the helper asks the kernel to re-read it and checks that partition 1 has exactly the start and size just written (an old partition 1 is not taken for the new one). If the kernel keeps the old table, or the format worked but the card did not open, the answer carries `reboot=1`: a dialog explains it and asks **Restart now?** (starts on No, and the explanation stays on screen). Yes asks the session for `system<TAB>reboot`; the session leaves a `reboot` flag and exits, and `r3i6nos-poweroff` runs `systemctl --no-block reboot`, as Shutdown does `poweroff`. In the first case a marker `/var/lib/r3i6nos/format-pending` (disk, signature, filesystem) is left, and at the next boot `r3i6nos-format finish` (an `ExecStartPre` of `r3i6nos-cards.service`, never failing the boot) formats the partition **only if** the marker is valid, the disk is not the boot disk, the card's signature, partition type and geometry still match, and the partition has no filesystem. The marker is removed first: one try.
 
 **Untested on the unit.** What to find out with a real card in TF2: whether the kernel re-reads the table at once (then no restart is asked) or not (then the dialog shows), how long `mkfs` takes on a big card (the menu waits up to 25 minutes), and that the result mounts and a computer can read the exFAT card.
+
+## Housekeeping at boot (2026-11-30)
+
+A computer leaves files on a card that mean nothing on r3i6nos, and some get in the way: a Mac copying `Game.love` to a FAT or exFAT card writes a 4 KB `._Game.love` beside it, which a list of games or packages takes for one more (deb_watcher tried to install each `._<name>.deb` at every boot until 2026-11-29). At every boot, once the cards are mounted, **`r3i6nos-tidy boot`** (`overlay/usr/local/bin/r3i6nos-tidy`, started by `r3i6nos-tidy.service` as root) walks the BOOT partition (`/boot`), the system card (`/roms`) and the data card (`/roms2`), whichever are mounted, and removes:
+
+| What | Left by | Removed when |
+|---|---|---|
+| `._<name>` | macOS (AppleDouble: the extended attributes it cannot store on FAT) | a regular file starting with `00 05 16 07` |
+| `.DS_Store` | Finder (a folder's view settings) | a regular file starting with `00 00 00 01 Bud1` |
+| `Thumbs.db`, `ehthumbs.db` | Windows Explorer (picture thumbnails) | a regular file starting with the OLE signature `D0 CF 11 E0` |
+| `.fseventsd/`, `.Spotlight-V100/`, `.TemporaryItems/` | macOS (change log, search index, temporary files) | at the volume's root only |
+
+A file that only has one of these names (your own `._notes.txt`) stays. **Never touched:** a computer's waste bin (`.Trashes`, `$RECYCLE.BIN`, `.Trash-*`: what is in it can still be put back on that computer), `System Volume Information`, anything behind a symbolic link or on another filesystem mounted below, and every other file. A setup boot (`docs/TWO-SLOT-SETUP.md`) tidies nothing. This is rule 7's fifth exception (CLAUDE.md).
+
+It runs **beside the menu, not before it** (`After=r3i6nos-cards.service`, `Nice=19`, idle I/O): the menu, `deb_watcher.py` and `r3i6nos-setup` already skip `._` names, so the start is never held back by a walk over a big card. It never fails the boot. What it did is in `/run/r3i6nos/tidy` (one line per volume: `files=`, `dirs=`, `bytes=`, `errors=`, then `SECONDS=`), shown by `r3i6nos-tidy status`, the journal (`journalctl -u r3i6nos-tidy`) and the storage section of r3i6nos's own device report. `r3i6nos-tidy --dry-run DIR...` lists what would go from any folder and changes nothing. **Untested on a unit**, including how long it takes on a full card.
 
 ## Saved settings (2026-11-19)
 

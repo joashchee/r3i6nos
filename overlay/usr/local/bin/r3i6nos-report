@@ -27,7 +27,7 @@ read-only, no root) and video decode (how fast the CPU decodes a synthetic H.264
 docs/VIDEO-DECODE.md, ROADMAP section 35).
 
 Standard library only. Overrides, for tests: R3I6NOS_ETC (/etc), R3I6NOS_PROC (/proc), R3I6NOS_SYS (/sys), R3I6NOS_DEV (/dev),
-R3I6NOS_CARDS_STATE (/run/r3i6nos/cards), R3I6NOS_REPORT_DIR (the folder to write in), R3I6NOS_REPORT_MB (16: the speed test's size),
+R3I6NOS_CARDS_STATE (/run/r3i6nos/cards), R3I6NOS_TIDY_STATE (/run/r3i6nos/tidy), R3I6NOS_REPORT_DIR (the folder to write in), R3I6NOS_REPORT_MB (16: the speed test's size),
 R3I6NOS_SETUP_VAR, R3I6NOS_SETUP_RUN, R3I6NOS_SETUP_BOOT (where r3i6nos-setup leaves its record, state and report),
 R3I6NOS_SOUND (r3i6nos-sound), R3I6NOS_HOTPLUG (r3i6nos-hotplug),
 R3I6NOS_CLOCK (r3i6nos-clock), and for the power section (docs/POWER.md): R3I6NOS_REPORT_POWER_S (30: seconds per measuring window),
@@ -56,6 +56,7 @@ PROC = Path(ENV("R3I6NOS_PROC", "/proc"))
 SYS = Path(ENV("R3I6NOS_SYS", "/sys"))
 DEV = Path(ENV("R3I6NOS_DEV", "/dev"))
 STATE = Path(ENV("R3I6NOS_CARDS_STATE", "/run/r3i6nos/cards"))
+TIDY_STATE = Path(ENV("R3I6NOS_TIDY_STATE", "/run/r3i6nos/tidy"))
 MB = int(ENV("R3I6NOS_REPORT_MB", "16"))
 REPORT_DIR = ENV("R3I6NOS_REPORT_DIR")
 SOUND = ENV("R3I6NOS_SOUND", "/usr/local/bin/r3i6nos-sound")
@@ -663,6 +664,13 @@ def storage(r, cards):
                 r.line("FAIL", name, f"{dev} ({fs}) found but not mounted")
             else:
                 r.line("PASS", name, f"{dev} ({fs}) on {at}")
+    tidy = read(TIDY_STATE)
+    if tidy is None:
+        r.line("INFO", "housekeeping", f"no {TIDY_STATE}: r3i6nos-tidy has not run yet")
+    else:
+        for ln in tidy.splitlines():
+            k, _, v = ln.partition("=")
+            r.line("INFO", f"housekeeping {k.lower()}", v)
     have = set()
     for ln in (read(PROC / "filesystems") or "").splitlines():
         have.add(ln.split()[-1])
