@@ -28,11 +28,11 @@ Measured on 2026-11-19 (`.deb` is xz; installed is the sum of the files; both in
 
 | Package | `.deb` | Installed | Native code | Licence | Notes |
 |---|---|---|---|---|---|
-| `r3i6nos-ytdlp` 2026.10.26 | 10.0 MiB (10,491,512 B) | 17.4 MiB | QuickJS-ng (1.2 MiB, libc and libm only), pycryptodomex (AES) | Unlicense; QuickJS-ng MIT | 8.4 MiB is yt-dlp itself (3.0 MiB as released, plus its byte code), 7.0 MiB pycryptodomex, 1.2 MiB QuickJS-ng, 0.15 MiB the challenge solver |
-| `r3i6nos-gallery-dl` 1.32.20 | 2.2 MiB (2,276,964 B) | 12.3 MiB | none | **GPL-2.0-only** | `requests` and its four pure-Python dependencies; its `.py` files are its source |
-| `r3i6nos-streamlink` 8.6.3 | 6.5 MiB (6,790,820 B) | 38.8 MiB | lxml, pycryptodome (aarch64 wheels) | BSD-2-Clause; pycountry is LGPL-2.1 | 20 packages; **21 MiB of pycountry translations are removed** (the code falls back to English; checked) |
+| `r3i6nos-ytdlp` 2026.11.23 | 10.0 MiB (10,484,300 B) | 17.4 MiB | QuickJS-ng (1.2 MiB, libc and libm only), pycryptodomex (AES) | Unlicense; QuickJS-ng MIT | 8.4 MiB is yt-dlp itself (3.0 MiB as released, plus its byte code), 7.0 MiB pycryptodomex, 1.2 MiB QuickJS-ng, 0.15 MiB the challenge solver |
+| `r3i6nos-gallery-dl` 1.32.20 | 2.2 MiB (2,261,788 B) | 12.2 MiB | none | **GPL-2.0-only** | `requests` and its four pure-Python dependencies; its `.py` files are its source |
+| `r3i6nos-streamlink` 8.6.3 | 7.3 MiB (7,682,292 B) | 40.4 MiB | lxml, pycryptodome (aarch64 wheels) | BSD-2-Clause; pycountry is LGPL-2.1 | 20 packages; **21 MiB of pycountry translations are removed** (the code falls back to English; checked) |
 
-**All three: 18.7 MiB packed, 68.5 MiB installed.** gallery-dl is the cheapest thing to add (2 MiB, no native code). streamlink is the most expensive (lxml, trio and pycryptodome); it earns its place
+**All three: 19.5 MiB packed, 70.1 MiB installed** (2026-12-01: yt-dlp 2026.11.23, lxml 6.2.1). gallery-dl is the cheapest thing to add (2 MiB, no native code). streamlink is the most expensive (lxml, trio and pycryptodome); it earns its place
 only for live streams (Twitch and similar) that yt-dlp does not handle as well. Nothing else is worth shipping: `youtube-dl` is stale, `you-get` and `lux` cover less, and Invidious or Piped
 need a server someone runs (no accounts, no network unless chosen: rule 6). Python 3.11 and `ssl` come from the image's own `python3-minimal` and `libpython3-stdlib` (the test installs only those).
 
@@ -85,7 +85,7 @@ Three limits a frontend must design for (all measured):
 
 ## Updating
 
-yt-dlp is the part that goes stale, so the build is arranged to make a new release cheap, and a **weekly CI job tells you when one is out**: `.github/workflows/streamtools-fresh.yml` runs `scripts/check-streamtools-fresh.sh` every Monday and **fails when the pin in `pins.conf` is behind yt-dlp's latest release** (which is how GitHub emails the maintainer); the log has the lines to paste and the rebuild commands. It changes nothing. Tested against a fake GitHub (`tests/test_streamtools.sh`: current, newer, older, a bad tag, an unreachable API); run once against the real API on 2026-11-19, it said `2026.10.26` is the latest. **The workflow itself has never run on GitHub.**
+yt-dlp is the part that goes stale, so the build is arranged to make a new release cheap, and a **weekly CI job tells you when one is out**: `.github/workflows/streamtools-fresh.yml` runs `scripts/check-streamtools-fresh.sh` every Monday and **fails when the pin in `pins.conf` is behind yt-dlp's latest release** (which is how GitHub emails the maintainer); the log has the lines to paste and the rebuild commands. It changes nothing. Tested against a fake GitHub (`tests/test_streamtools.sh`: current, newer, older, a bad tag, an unreachable API); run once against the real API on 2026-11-19, it said `2026.10.26` is the latest. **It has run on GitHub:** on 2026-12-01 it failed as meant, reporting 2026.11.23, and the pin was moved (CHANGELOG).
 
 1. `scripts/build-streamtools.sh --latest` prints the newest yt-dlp release, its zipapp's sha256 (from the release's own `SHA2-256SUMS`) and the newest versions of the Python packages; nothing is changed.
 2. Edit `tools/streamtools/pins.conf` (the hash is checked, so read what changed first), run `scripts/build-streamtools.sh --relock` to rewrite `lock/*.txt`, then `scripts/build-streamtools.sh` and
@@ -107,7 +107,7 @@ now checks the merges yt-dlp makes (H.264 + AAC into MP4 and MKV, VP9 + Opus int
 | | |
 |---|---|
 | Install | the three `.deb` files through the real `deb_watcher.py`; the commands appear on the tools path; nothing is compiled at run time |
-| yt-dlp | version, 1,755 extractor lines, `-U` refused, QuickJS-ng 0.18.0 and `yt_dlp_ejs` 0.8.0 and pycryptodomex found; a direct MP4; **DASH with separate video and audio joined into an MP4 and, with VP9 + Opus, into a WebM, by ffmpeg-min**; plain and **AES-128 HLS** (decrypted natively by pycryptodomex, not the "extremely slow" pure-Python path); a streamable MP4 played from a pipe; the file and the cache under `R3I6NOS_APP_DATA` |
+| yt-dlp | version, 1,752 extractor lines, `-U` refused, QuickJS-ng 0.18.0 and `yt_dlp_ejs` 0.8.0 and pycryptodomex found; a direct MP4; **DASH with separate video and audio joined into an MP4 and, with VP9 + Opus, into a WebM, by ffmpeg-min**; plain and **AES-128 HLS** (decrypted natively by pycryptodomex, not the "extremely slow" pure-Python path); a streamable MP4 played from a pipe; the file and the cache under `R3I6NOS_APP_DATA` |
 | gallery-dl | version, 3,894 extractors, a picture downloaded, into `R3I6NOS_APP_DATA/gallery-dl` |
 | streamlink | version, 136 plugins, an HLS playlist saved and decoded by ffmpeg-min, AES-128 HLS, language lookups without the removed translations, lxml and pycryptodome import |
 | One real request | **YouTube, one public video, metadata only**: QuickJS-ng ran the challenge solver, 25 formats listed, the default selection is format 18 (320x240 H.264 + AAC); format 18 streamed through a pipe into `ffmpeg-min` and decoded |
