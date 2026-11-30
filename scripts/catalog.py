@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """scripts/catalog.py - make the package catalog's index.json from .deb files (docs/PACKAGES-OTA.md, "The catalog"; ROADMAP section 29 phase 3).
 
-    scripts/catalog.py OUT.json URL_PREFIX FILE.deb [FILE.deb ...]
+    scripts/catalog.py [--keep LIVE.json] [--drop NAME,NAME] OUT.json URL_PREFIX [FILE.deb ...]
 
 Run by scripts/publish-packages.sh inside Debian 12 (it needs dpkg-deb), which then signs OUT.json. One entry for each file, named by the
 file's stem, which is also what the unit installs it as (native_deb/<stem>.deb) and the asset's name under URL_PREFIX:
@@ -13,6 +13,10 @@ kind comes from the control field X-R3i6nos-Kind (app, tool, system; default app
 from X-R3i6nos-Data-Dir (the app's data folder, CLAUDE.md rule 16). It FAILS (and writes nothing) on a file that is not a Debian archive, is built for
 another architecture than arm64 or all, has an unsafe stem, carries its own nttplay (CLAUDE.md rule 15), is a system package whose Package is not its
 stem, or repeats a name. SOURCE_DATE_EPOCH sets the "generated" time (so a rebuild is identical).
+
+--keep LIVE.json carries over the live catalog's entries (already signature-checked by publish-packages.sh) that none of the FILEs replaces, as they are:
+their .deb files stay where they are on the release. --drop leaves the named live entries out on purpose (an unknown name is an error). Each publish
+used to replace the whole index with only what that run collected, which would have dropped the stream tools from the first catalog (2026-12-01).
 """
 import hashlib
 import json
@@ -74,7 +78,21 @@ def entry(deb, prefix):
     }
 
 
-def build(files, prefix):
+def live_entries(path):
+    try:
+        cat = json.loads(Path(path).read_text())
+    except (OSError, ValueError) as why:
+        raise Bad(f"the live catalog {path} cannot be read: {why}")
+    pkgs = cat.get("packages") if isinstance(cat, dict) else None
+    if cat.get("format") != 1 or not isinstance(pkgs, list):
+        raise Bad(f"the live catalog {path} is not a format 1 catalog")
+    for e in pkgs:
+        if not isinstance(e, dict) or not isinstance(e.get("name"), str) or not NAME_OK.fullmatch(e["name"]):
+            raise Bad(f"the live catalog {path} has an entry without a usable name: {e!r}"[:300])
+    return pkgs
+
+
+def build(files, prefix, keep=None, drop=()):
     seen, out = {}, []
     for f in files:
         e = entry(f, prefix)
@@ -82,17 +100,43 @@ def build(files, prefix):
             raise Bad(f"two files make the name {e['name']}: {seen[e['name']]} and {f}")
         seen[e["name"]] = str(f)
         out.append(e)
+    live = live_entries(keep) if keep else []
+    live_names = {e["name"] for e in live}
+    unknown = sorted(set(drop) - live_names)
+    if unknown:
+        raise Bad(f"--drop names what the live catalog does not have: {', '.join(unknown)}")
+    for e in live:
+        if e["name"] in seen:
+            print(f"catalog: replaced {e['name']} {e.get('version', '?')}", file=sys.stderr)
+        elif e["name"] in drop:
+            print(f"catalog: dropped {e['name']} {e.get('version', '?')}", file=sys.stderr)
+        else:
+            print(f"catalog: kept {e['name']} {e.get('version', '?')} (its .deb stays on the release)", file=sys.stderr)
+            seen[e["name"]] = "the live catalog"
+            out.append(e)
+    if not out:
+        raise Bad("the catalog would be empty")
     when = int(os.environ.get("SOURCE_DATE_EPOCH") or time.time())
     return {"format": 1, "generated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(when)), "packages": sorted(out, key=lambda e: e["name"])}
 
 
 def main(argv):
-    if len(argv) < 3:
+    keep, drop = None, ()
+    while argv and argv[0] in ("--keep", "--drop"):
+        if len(argv) < 2:
+            print(f"catalog: {argv[0]} needs a value", file=sys.stderr)
+            return 2
+        if argv[0] == "--keep":
+            keep = argv[1]
+        else:
+            drop = tuple(n for n in argv[1].split(",") if n)
+        argv = argv[2:]
+    if len(argv) < 2 or (not argv[2:] and not keep):
         print((__doc__ or "").split("\n\n")[0], file=sys.stderr)
         return 2
     out, prefix, files = Path(argv[0]), argv[1], argv[2:]
     try:
-        catalog = build(files, prefix)
+        catalog = build(files, prefix, keep, drop)
     except Bad as why:
         print(f"catalog: {why}", file=sys.stderr)
         return 1

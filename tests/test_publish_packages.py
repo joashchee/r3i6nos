@@ -35,8 +35,10 @@ class Publish(unittest.TestCase):
         self.keydir = t / "keys"
         self.env = dict(os.environ, R3I6NOS_PUBLISH_RUNNER="local", R3I6NOS_KEY=str(self.keydir / "packages.key"), R3I6NOS_NATIVE_BUILD=str(t / "native"),
                         R3I6NOS_PORTS_ROOT=str(t / "ports"), R3I6NOS_CATALOG_OUT=str(t / "catalog"), HOME=str(t / "home"),
-                        R3I6NOS_CATALOG_URL="https://example.invalid/dl", SOURCE_DATE_EPOCH="1800000000")
+                        R3I6NOS_CATALOG_URL="https://example.invalid/dl", SOURCE_DATE_EPOCH="1800000000",
+                        R3I6NOS_CATALOG_LIVE=str(t / "live"))
         (t / "native").mkdir()
+        (t / "live").mkdir()
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -202,6 +204,137 @@ class Publish(unittest.TestCase):
         r = self.run_script("build", "--ports", "Nonesuch", check=False)
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("no port called Nonesuch", r.stderr)
+
+    # ---- the live catalog is kept ------------------------------------------------------------------------------------------------------
+
+    def go_live(self):
+        """what the maintainer's upload does: the built index and its signature become the live ones"""
+        for n in ("index.json", "index.json.sig"):
+            shutil.copy2(self.t / "catalog" / n, self.t / "live" / n)
+
+    def names(self):
+        return {p["name"]: p["version"] for p in json.loads((self.t / "catalog/index.json").read_text())["packages"]}
+
+    def test_no_live_catalog_starts_a_new_one(self):
+        self.keygen()
+        self.deb("Commander")
+        r = self.run_script("build")
+        self.assertIn("no live catalog", r.stderr)
+        self.assertEqual(self.names(), {"Commander": "1.0"})
+
+    def test_a_publish_keeps_the_live_entries_it_does_not_replace(self):
+        self.keygen()
+        tools = self.t / "tools"
+        tools.mkdir()
+        yt = self.deb("r3i6nos-ytdlp", "2026.11.23", kind="tool", where=tools)
+        self.run_script("build", str(yt))
+        self.go_live()
+        live_entry = json.loads((self.t / "live/index.json").read_text())["packages"][0]
+        self.deb("Commander", "1.2")
+        r = self.run_script("build")                              # the defaults only: the stream tool is not built in this run
+        self.assertEqual(self.names(), {"Commander": "1.2", "r3i6nos-ytdlp": "2026.11.23"})
+        kept = [p for p in json.loads((self.t / "catalog/index.json").read_text())["packages"] if p["name"] == "r3i6nos-ytdlp"][0]
+        self.assertEqual(kept, live_entry, "a kept entry is carried over exactly (its .deb stays on the release)")
+        self.assertIn("kept r3i6nos-ytdlp", r.stderr)
+        self.assertTrue(self.verify(self.t / "catalog"))
+        self.assertFalse((self.t / "catalog/r3i6nos-ytdlp.deb").exists(), "a kept package is not uploaded again")
+        self.assertFalse((self.t / "catalog/.live").exists())
+        self.assertNotIn("delete-asset", r.stdout)
+
+    def test_a_new_build_replaces_its_live_entry(self):
+        self.keygen()
+        self.deb("Commander", "1.0")
+        self.deb("IO_Checker_Native", "2.0")
+        self.run_script("build")
+        self.go_live()
+        f = self.deb("Commander", "1.1")
+        r = self.run_script("build", str(f))
+        self.assertEqual(self.names(), {"Commander": "1.1", "IO_Checker_Native": "2.0"})
+        self.assertIn("replaced Commander 1.0", r.stderr)
+
+    def test_drop_takes_an_entry_out_and_says_how_to_delete_its_file(self):
+        self.keygen()
+        self.deb("Commander")
+        self.deb("IO_Checker_Native")
+        self.run_script("build")
+        self.go_live()
+        for f in (self.t / "native").glob("*.deb"):
+            f.unlink()
+        r = self.run_script("build", "--drop", "IO_Checker_Native")   # nothing built: only the index changes
+        self.assertEqual(self.names(), {"Commander": "1.0"})
+        self.assertTrue(self.verify(self.t / "catalog"))
+        self.assertIn("gh release delete-asset packages IO_Checker_Native.deb", r.stdout)
+        self.assertNotIn("*.deb", r.stdout)
+        r = self.run_script("build", "--drop", "Nonesuch", check=False)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("does not have: Nonesuch", r.stderr)
+
+    def test_dropping_everything_is_refused(self):
+        self.keygen()
+        self.deb("Commander")
+        self.run_script("build")
+        self.go_live()
+        (self.t / "native/Commander.deb").unlink()
+        r = self.run_script("build", "--drop", "Commander", check=False)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("would be empty", r.stderr)
+
+    def test_fresh_starts_over_on_purpose(self):
+        self.keygen()
+        self.deb("Commander")
+        self.deb("IO_Checker_Native")
+        self.run_script("build")
+        self.go_live()
+        (self.t / "native/IO_Checker_Native.deb").unlink()
+        r = self.run_script("build", "--fresh")
+        self.assertEqual(self.names(), {"Commander": "1.0"})
+        self.assertIn("--fresh", r.stderr)
+
+    def test_a_live_catalog_that_does_not_verify_stops_the_build(self):
+        self.keygen()
+        self.deb("Commander")
+        self.run_script("build")
+        self.go_live()
+        live = self.t / "live/index.json"
+        live.write_text(live.read_text().replace('"1.0"', '"9.9"'))
+        r = self.run_script("build", check=False)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("LIVE CATALOG DOES NOT VERIFY", r.stderr)
+        (self.t / "live/index.json.sig").unlink()
+        r = self.run_script("build", check=False)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("no index.json.sig", r.stderr)
+
+    def fake_curl(self, mode):
+        """a curl on the PATH that answers for an https live catalog: 404, or no network"""
+        bindir = self.t / "bin"
+        bindir.mkdir(exist_ok=True)
+        (bindir / "curl").write_text("""#!/bin/bash
+out=""; while [ $# -gt 0 ]; do [ "$1" = -o ] && out="$2"; shift; done
+case "$FAKE_CURL" in
+    404) [ -z "$out" ] || echo 'Not Found' > "$out"; printf 404 ;;
+    down) echo "curl: (6) Could not resolve host" >&2; exit 6 ;;
+esac
+""")
+        (bindir / "curl").chmod(0o755)
+        self.env = dict(self.env, PATH=f"{bindir}:{self.env['PATH']}", FAKE_CURL=mode, R3I6NOS_CATALOG_LIVE="https://example.invalid/dl")
+
+    def test_an_https_404_means_no_live_catalog_yet(self):
+        self.keygen()
+        self.deb("Commander")
+        self.fake_curl("404")
+        r = self.run_script("build")
+        self.assertIn("no live catalog", r.stderr)
+        self.assertEqual(self.names(), {"Commander": "1.0"})
+
+    def test_no_network_stops_rather_than_dropping_the_live_entries(self):
+        self.keygen()
+        self.deb("Commander")
+        self.fake_curl("down")
+        r = self.run_script("build", check=False)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("could not read the live catalog", r.stderr)
+        self.assertIn("--fresh", r.stderr)
 
     def test_the_upload_command_is_printed_not_run(self):
         self.keygen()
