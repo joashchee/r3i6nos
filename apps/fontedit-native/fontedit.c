@@ -4,7 +4,7 @@
  * BDF up to 16 x 20. Its first job is the font's MULTI-CELL glyphs: the 677 multi-cell names (two cells wide or tall, and four), key caps, shoulders, sticks, triggers, D-pads and knobs of
  * ANSIapps Mono (a name such as icon.app.hydrolik is two code points printed together). The first panel lists them, and A opens a name on ONE canvas,
  * 2 columns of text cells a pixel, 20 x 20 pixels for a pair, drawn across the seam between the cells; the side shows it at the size it is used, in
- * a line of text and enlarged. Everything else (the 2,247 names, every code point, what has changed) is a panel away (Fn).
+ * a line of text and enlarged. Everything else (the 2,244 names, every code point, what has changed) is a panel away (Fn).
  *
  *   fontedit                              the editor
  *   fontedit --font FILE.bdf              edit another bitmap font (saved as <data folder>/<name>.bdf; the file read is never written)
@@ -715,7 +715,7 @@ static void write_report(App *a, const char *how) {
     int multi = 0, cells = 0, biggest = 0;
     for (int i = 0; i < f->ng; i++) { if (f->groups[i].n >= 2) { multi++; cells += f->groups[i].n; } if (f->groups[i].n > biggest) biggest = f->groups[i].n; }
     r3_report_line(&r, R3_INFO, "names", "%d, of which %d multi-cell (%d cells), the longest %d cells", f->ng, multi, cells, biggest);
-    r3_report_line(&r, f->builtin ? (f->ng == 2247 && f->n == 4583 ? R3_PASS : R3_FAIL) : R3_SKIP, "font tables", f->builtin ? "4583 code points and 2247 names expected" : "not ANSIapps Mono");
+    r3_report_line(&r, f->builtin ? (f->ng == 2244 && f->n == 5099 ? R3_PASS : R3_FAIL) : R3_SKIP, "font tables", f->builtin ? "5099 code points and 2244 names expected" : "not ANSIapps Mono");
     r3_report_line(&r, R3_INFO, "changed cells", "%d", fe_count_changed(f));
 
     r3_report_at(&r, 3, "Saving");
@@ -1027,7 +1027,7 @@ static int find_group(const FeFont *f, const char *name) {
 static void selftest_model(void) {
     FeFont f;
     CHECK(fe_load_builtin(&f) == 0, "ANSIapps Mono loads");
-    CHECK(f.n == 4583 && f.ng == 2247 && f.w == 10 && f.h == 20, "the font has %d code points, %d names, %dx%d", f.n, f.ng, f.w, f.h);
+    CHECK(f.n == 5099 && f.ng == 2244 && f.w == 10 && f.h == 20, "the font has %d code points, %d names, %dx%d", f.n, f.ng, f.w, f.h);
     int multi = 0, five = 0;
     for (int i = 0; i < f.ng; i++) { multi += f.groups[i].n >= 2; five += f.groups[i].n > 4; }
     CHECK(multi == 677 && five == 0, "multi-cell names: %d (expected 677, none longer than 4)", multi);
@@ -1149,7 +1149,7 @@ static void selftest_model(void) {
         tried = 1;
         FeFont b;
         int n = fe_load_bdf(&b, bdfs[i], err, sizeof err);
-        CHECK(n == 4583 && b.w == 10 && b.h == 20 && b.base == 15 && b.clipped == 0, "the BDF reads: %d glyphs, %dx%d, base %d, %d clipped (%s)", n, b.w, b.h, b.base, b.clipped, err);
+        CHECK(n == 5099 && b.w == 10 && b.h == 20 && b.base == 15 && b.clipped == 0, "the BDF reads: %d glyphs, %dx%d, base %d, %d clipped (%s)", n, b.w, b.h, b.base, b.clipped, err);
         int diff = 0;
         for (int k = 0; k < b.n && k < f.n; k++) if (b.cp[k] != f.cp[k] || memcmp(b.rows[k], f.rows[k], sizeof b.rows[k])) diff++;
         CHECK(diff == fe_count_changed(&f), "the BDF's pictures are the compiled font's, except the two cells edited above (%d differ)", diff);
@@ -1160,7 +1160,7 @@ static void selftest_model(void) {
             b.rows[100][4] ^= 0x2A;
             CHECK(fe_save_bdf(&b, p2) == 0, "the BDF is written");
             FeFont b2;
-            CHECK(fe_load_bdf(&b2, p2, err, sizeof err) == 4583 && !memcmp(b2.rows, b.rows, (size_t)b.n * sizeof *b.rows), "the BDF written reads back the same: %s", err);
+            CHECK(fe_load_bdf(&b2, p2, err, sizeof err) == 5099 && !memcmp(b2.rows, b.rows, (size_t)b.n * sizeof *b.rows), "the BDF written reads back the same: %s", err);
             CHECK(b2.bdf_head && strstr(b2.bdf_head, "FAMILY_NAME") != NULL, "the BDF keeps its header");
             fe_free(&b2);
             rm_rf(d2);
@@ -1215,7 +1215,7 @@ static void selftest_app(const char *shots, SDL_Renderer *rend, R3Video *video) 
 
     compose(a, s);
     CHECK(screen_has(s, "Multi-cell glyphs") && screen_has(s, "Font Editor") && screen_has(s, "Panel 1/4"), "the browser opens on the multi-cell panel");
-    CHECK(a->nlist[PN_MULTI] == 677 && a->nlist[PN_NAMES] == 2247 && a->nlist[PN_CODES] == 4583 && a->nlist[PN_CHANGED] == 0, "list sizes %d %d %d %d", a->nlist[0], a->nlist[1], a->nlist[2], a->nlist[3]);
+    CHECK(a->nlist[PN_MULTI] == 677 && a->nlist[PN_NAMES] == 2244 && a->nlist[PN_CODES] == 5099 && a->nlist[PN_CHANGED] == 0, "list sizes %d %d %d %d", a->nlist[0], a->nlist[1], a->nlist[2], a->nlist[3]);
     CHECK(a->nov >= 3, "the list has glyphs to paint (%d)", a->nov);
 
     /* find the Hydrolik icon by stepping down the list: the pages are whole, nothing scrolls */

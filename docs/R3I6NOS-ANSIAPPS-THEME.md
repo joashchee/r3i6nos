@@ -40,7 +40,7 @@ exactly as in 8x16 (`tests/test_theme.lua`, `tests/test_ansiapps_font.py`). No s
 **Every app has it: new apps use it and print their icons, status and key glyphs from it, not their own art.** The C theme always includes it (`R3_WITH_MONO` is on, `R3_NO_MONO` is gone: the
 CP437 characters come from the same table) and the Lua theme's `T.init` turns it on. The full guide, the policy and the names are `docs/ANSIAPPS-MONO-FONT.md`.
 
-The theme's CP437 glyphs above are also the first 256 of the font's 4,583 (`theme/font/ansiapps-mono/`), which adds box, block, Braille and octant sets, symbols, Cyrillic,
+The theme's CP437 glyphs above are also the first 256 of the font's 5,099 (`theme/font/ansiapps-mono/`), which adds box, block, Braille and octant sets, symbols, Cyrillic,
 music, gamepad, keyboard, UI, icon, portrait and game glyphs by name. A native app can put any of them in a cell: `r3_put_mono(s, col, row, cp, fg, bg)`
 for one code point, `r3_puts_mono(s, col, row, r3mono_name("icon.app.hydrolik"), fg, bg)` for a named glyph (a two-cell icon is one string; a glyph more than one cell tall is printed row by row, `name` then
 `name.row2`). The cell keeps `ch` = 254 as a stand-in for the

@@ -3136,9 +3136,9 @@ static void selftest_mono(App *a) {
         FcPortrait p;
         fc_names(&n);
         fc_portrait(&p);
-        CHECK(n.codes == 4583 && n.codes_missing == 0, "all %d code points have a bitmap (%d missing)", n.codes, n.codes_missing);
-        CHECK(n.names == 2219 && n.cells_missing == 0, "%d named glyphs, %d cells without a bitmap (%s)", n.names, n.cells_missing, n.first_bad);
-        CHECK(n.one == 1570 && n.two == 619 && n.bigger == 30, "named glyphs by size: %d one cell, %d two across, %d bigger", n.one, n.two, n.bigger);
+        CHECK(n.codes == 5099 && n.codes_missing == 0, "all %d code points have a bitmap (%d missing)", n.codes, n.codes_missing);
+        CHECK(n.names == 2216 && n.cells_missing == 0, "%d named glyphs, %d cells without a bitmap (%s)", n.names, n.cells_missing, n.first_bad);
+        CHECK(n.one == 1567 && n.two == 619 && n.bigger == 30, "named glyphs by size: %d one cell, %d two across, %d bigger", n.one, n.two, n.bigger);
         CHECK(n.wide == 113 && n.wide_ok == 113 && n.wide_nobase == 0, "113 wide counterparts, each twice its base across (%d ok of %d, %d without a base)", n.wide_ok, n.wide, n.wide_nobase);
         CHECK(n.tall == 28 && n.tall_ok == 28 && n.tall_nobase == 0, "28 tall counterparts, each twice its base across and down (%d ok of %d, %d without a base)", n.tall_ok, n.tall, n.tall_nobase);
         CHECK(p.parts == 692 && p.parts_in_font == 692, "all %d portrait parts are in the font (%d)", p.parts, p.parts_in_font);
@@ -3189,7 +3189,7 @@ static void selftest_mono(App *a) {
     }
     a->mono.panel = MONO_NAMES; a->mono.nm_set = 0; a->mono.nm_group = 0; a->mono.nm_cur = 0;
     compose(a, &s, 5000);
-    CHECK(screen_has(&s, "one cell, all: 1 of 1570") && screen_has(&s, "page 1/4"), "the named glyphs panel starts on the one-cell names: 1570 over 4 pages");
+    CHECK(screen_has(&s, "one cell, all: 1 of 1567") && screen_has(&s, "page 1/4"), "the named glyphs panel starts on the one-cell names: 1567 over 4 pages");
     dispatch(a, R3_RIGHT, 1700); dispatch(a, R3_DOWN, 1710);
     CHECK(a->mono.nm_cur == 31, "right and down move the cursor one and a row (%d)", a->mono.nm_cur);
     dispatch(a, R3_Y, 1720); CHECK(a->mono.nm_group == 1 && a->mono.nm_cur == 0, "Y takes the next group of names and goes back to its first");
@@ -3210,21 +3210,22 @@ static void selftest_mono(App *a) {
     dispatch(a, R3_ACCEPT, 1750); compose(a, &s, 5000); CHECK(screen_has(&s, "bigger, all: 1 of 30"), "the bigger set lists 30 names (tall and four across)");
     a->mono.panel = MONO_CODES; a->mono.cp_cur = 0;
     compose(a, &s, 5000);
-    CHECK(screen_has(&s, "U+0020") && screen_has(&s, "1 of 4583") && screen_has(&s, "page 1/6"), "the code point sheet starts at the first code point: 4583 over 6 pages");
+    CHECK(screen_has(&s, "U+0000") && screen_has(&s, "1 of 5099") && screen_has(&s, "page 1/7"), "the code point sheet starts at the first code point: 5099 over 7 pages");
     dispatch(a, R3_Y, 1800); CHECK(a->mono.cp_cur == 768, "Y is a page on (%d)", a->mono.cp_cur);
     dispatch(a, R3_X, 1810); CHECK(a->mono.cp_cur == 0, "X is a page back");
     a->mono.cp_cur = R3MONO_COUNT - 1;
     compose(a, &s, 5000);
-    CHECK(screen_has(&s, "4583 of 4583") && screen_has(&s, "page 6/6"), "the last code point is on the last page");
+    CHECK(screen_has(&s, "5099 of 5099") && screen_has(&s, "page 7/7"), "the last code point is on the last page");
     dispatch(a, R3_RIGHT, 1820); CHECK(a->mono.cp_cur == R3MONO_COUNT - 1, "the cursor stops at the last code point");
     {
         int total = 0, missing = 0;
-        for (int pg = 0; pg < 6; pg++) {
+        for (int pg = 0; pg < 7; pg++) {
             a->mono.cp_cur = pg * 768;
             compose(a, &s, 5000);
             for (int i = 0; i < R3_COLS * R3_ROWS; i++) if (s.ux[i]) { total++; if (!r3mono_find(s.ux[i])) missing++; }
         }
-        CHECK(total == 4583 && missing == 0, "the six code point pages draw all %d code points, %d of them missing", total, missing);
+        /* U+0000 (NUL) is the font's first code point and blank: its cell reads as empty, so it is not counted */
+        CHECK(total == 5099 - 1 && missing == 0, "the seven code point pages draw all %d code points but the blank U+0000, %d of them missing", total, missing);
     }
     a->mono.panel = MONO_PORTRAIT; a->mono.pt_seed = 1; a->mono.pt_layout = 0;
     compose(a, &s, 5000);

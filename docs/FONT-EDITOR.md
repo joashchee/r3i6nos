@@ -13,7 +13,7 @@ TTF: the editor writes the cells it changed, and the font build (which already m
 
 ## The multi-cell glyphs
 
-ANSIapps Mono has **2,247 names (with each row of a tall glyph); 677 of them are more than one cell** (2,219 glyphs, of which 619 are two cells across and 30 bigger: four across, or two down): the gamepad's shoulders, triggers, D-pads, sticks and pills, the on-screen keyboard's key caps, switches, waveforms, knobs, every app, system and
+ANSIapps Mono has **2,244 names (with each row of a tall glyph); 677 of them are more than one cell** (2,216 glyphs, of which 619 are two cells across and 30 bigger: four across, or two down): the gamepad's shoulders, triggers, D-pads, sticks and pills, the on-screen keyboard's key caps, switches, waveforms, knobs, every app, system and
 file icon, and the `.wide` and `.tall` versions. A name such as `icon.app.hydrolik` is two consecutive code points (`U+10FD14`, `U+10FD15`), printed together as one string, and is **drawn as one 20 x 20 picture that is cut in half**: an edit that
 ignores the seam breaks the icon. So the editor opens a **name**, not a cell:
 

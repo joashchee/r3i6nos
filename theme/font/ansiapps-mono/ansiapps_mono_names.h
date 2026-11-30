@@ -987,47 +987,44 @@
 #define R3I_PORTRAIT_BRIDGE_SHADE_SHORT_R "\363\260\265\207"
 #define R3I_PORTRAIT_BRIDGE_WIDE_L "\363\260\265\203"
 #define R3I_PORTRAIT_BRIDGE_WIDE_R "\363\260\265\210"
-#define R3I_PORTRAIT_CHEEK_BLUSH_B_L "\363\260\266\205"
-#define R3I_PORTRAIT_CHEEK_BLUSH_B_R "\363\260\266\216"
-#define R3I_PORTRAIT_CHEEK_CHEEKBONE_B_L "\363\260\266\212"
-#define R3I_PORTRAIT_CHEEK_CHEEKBONE_B_R "\363\260\266\223"
-#define R3I_PORTRAIT_CHEEK_DIMPLE_B_L "\363\260\266\206"
-#define R3I_PORTRAIT_CHEEK_DIMPLE_B_R "\363\260\266\217"
-#define R3I_PORTRAIT_CHEEK_FRECKLES_B_L "\363\260\266\207"
-#define R3I_PORTRAIT_CHEEK_FRECKLES_B_R "\363\260\266\220"
-#define R3I_PORTRAIT_CHEEK_SCAR_B_L "\363\260\266\211"
-#define R3I_PORTRAIT_CHEEK_SCAR_B_R "\363\260\266\222"
-#define R3I_PORTRAIT_CHEEK_STUBBLE_B_L "\363\260\266\213"
-#define R3I_PORTRAIT_CHEEK_STUBBLE_B_R "\363\260\266\224"
-#define R3I_PORTRAIT_CHEEK_T2_4_A_L "\363\260\266\203"
-#define R3I_PORTRAIT_CHEEK_T2_4_A_R "\363\260\266\214"
+#define R3I_PORTRAIT_CHEEK_BLUSH_B_L "\363\260\266\202"
+#define R3I_PORTRAIT_CHEEK_BLUSH_B_R "\363\260\266\213"
+#define R3I_PORTRAIT_CHEEK_CHEEKBONE_B_L "\363\260\266\207"
+#define R3I_PORTRAIT_CHEEK_CHEEKBONE_B_R "\363\260\266\220"
+#define R3I_PORTRAIT_CHEEK_DIMPLE_B_L "\363\260\266\203"
+#define R3I_PORTRAIT_CHEEK_DIMPLE_B_R "\363\260\266\214"
+#define R3I_PORTRAIT_CHEEK_FRECKLES_B_L "\363\260\266\204"
+#define R3I_PORTRAIT_CHEEK_FRECKLES_B_R "\363\260\266\215"
+#define R3I_PORTRAIT_CHEEK_SCAR_B_L "\363\260\266\206"
+#define R3I_PORTRAIT_CHEEK_SCAR_B_R "\363\260\266\217"
+#define R3I_PORTRAIT_CHEEK_STUBBLE_B_L "\363\260\266\210"
+#define R3I_PORTRAIT_CHEEK_STUBBLE_B_R "\363\260\266\221"
+#define R3I_PORTRAIT_CHEEK_T2_4_A_L "\363\260\266\200"
+#define R3I_PORTRAIT_CHEEK_T2_4_A_R "\363\260\266\211"
 #define R3I_PORTRAIT_CHEEK_T2_4_EL_A_L "\363\260\266\247"
 #define R3I_PORTRAIT_CHEEK_T2_4_EL_A_R "\363\260\266\261"
 #define R3I_PORTRAIT_CHEEK_T2_4_EU_A_L "\363\260\266\246"
 #define R3I_PORTRAIT_CHEEK_T2_4_EU_A_R "\363\260\266\260"
-#define R3I_PORTRAIT_CHEEK_T3_5_A_L "\363\260\266\204"
-#define R3I_PORTRAIT_CHEEK_T3_5_A_R "\363\260\266\215"
+#define R3I_PORTRAIT_CHEEK_T3_5_A_L "\363\260\266\201"
+#define R3I_PORTRAIT_CHEEK_T3_5_A_R "\363\260\266\212"
 #define R3I_PORTRAIT_CHEEK_T3_5_EL_A_L "\363\260\266\251"
 #define R3I_PORTRAIT_CHEEK_T3_5_EL_A_R "\363\260\266\263"
 #define R3I_PORTRAIT_CHEEK_T3_5_EU_A_L "\363\260\266\250"
 #define R3I_PORTRAIT_CHEEK_T3_5_EU_A_R "\363\260\266\262"
-#define R3I_PORTRAIT_CHEEK_W2_A_L "\363\260\266\200"
 #define R3I_PORTRAIT_CHEEK_W2_EL_A_L "\363\260\266\241"
 #define R3I_PORTRAIT_CHEEK_W2_EL_A_R "\363\260\266\253"
 #define R3I_PORTRAIT_CHEEK_W2_EU_A_L "\363\260\266\240"
 #define R3I_PORTRAIT_CHEEK_W2_EU_A_R "\363\260\266\252"
-#define R3I_PORTRAIT_CHEEK_W3_A_L "\363\260\266\201"
 #define R3I_PORTRAIT_CHEEK_W3_EL_A_L "\363\260\266\243"
 #define R3I_PORTRAIT_CHEEK_W3_EL_A_R "\363\260\266\255"
 #define R3I_PORTRAIT_CHEEK_W3_EU_A_L "\363\260\266\242"
 #define R3I_PORTRAIT_CHEEK_W3_EU_A_R "\363\260\266\254"
-#define R3I_PORTRAIT_CHEEK_W5_A_L "\363\260\266\202"
 #define R3I_PORTRAIT_CHEEK_W5_EL_A_L "\363\260\266\245"
 #define R3I_PORTRAIT_CHEEK_W5_EL_A_R "\363\260\266\257"
 #define R3I_PORTRAIT_CHEEK_W5_EU_A_L "\363\260\266\244"
 #define R3I_PORTRAIT_CHEEK_W5_EU_A_R "\363\260\266\256"
-#define R3I_PORTRAIT_CHEEK_WRINKLE_B_L "\363\260\266\210"
-#define R3I_PORTRAIT_CHEEK_WRINKLE_B_R "\363\260\266\221"
+#define R3I_PORTRAIT_CHEEK_WRINKLE_B_L "\363\260\266\205"
+#define R3I_PORTRAIT_CHEEK_WRINKLE_B_R "\363\260\266\216"
 #define R3I_PORTRAIT_CHIN_CLEFT_L "\363\260\272\203"
 #define R3I_PORTRAIT_CHIN_CLEFT_R "\363\260\272\212"
 #define R3I_PORTRAIT_CHIN_DOUBLE_L "\363\260\272\204"
@@ -3237,47 +3234,44 @@ static const R3MonoName r3mono_names[] = {
     {"portrait.bridge.shade_short.R", R3I_PORTRAIT_BRIDGE_SHADE_SHORT_R, 0xF0D47u, 1, 1},
     {"portrait.bridge.wide.L", R3I_PORTRAIT_BRIDGE_WIDE_L, 0xF0D43u, 1, 1},
     {"portrait.bridge.wide.R", R3I_PORTRAIT_BRIDGE_WIDE_R, 0xF0D48u, 1, 1},
-    {"portrait.cheek.blush_b.L", R3I_PORTRAIT_CHEEK_BLUSH_B_L, 0xF0D85u, 1, 1},
-    {"portrait.cheek.blush_b.R", R3I_PORTRAIT_CHEEK_BLUSH_B_R, 0xF0D8Eu, 1, 1},
-    {"portrait.cheek.cheekbone_b.L", R3I_PORTRAIT_CHEEK_CHEEKBONE_B_L, 0xF0D8Au, 1, 1},
-    {"portrait.cheek.cheekbone_b.R", R3I_PORTRAIT_CHEEK_CHEEKBONE_B_R, 0xF0D93u, 1, 1},
-    {"portrait.cheek.dimple_b.L", R3I_PORTRAIT_CHEEK_DIMPLE_B_L, 0xF0D86u, 1, 1},
-    {"portrait.cheek.dimple_b.R", R3I_PORTRAIT_CHEEK_DIMPLE_B_R, 0xF0D8Fu, 1, 1},
-    {"portrait.cheek.freckles_b.L", R3I_PORTRAIT_CHEEK_FRECKLES_B_L, 0xF0D87u, 1, 1},
-    {"portrait.cheek.freckles_b.R", R3I_PORTRAIT_CHEEK_FRECKLES_B_R, 0xF0D90u, 1, 1},
-    {"portrait.cheek.scar_b.L", R3I_PORTRAIT_CHEEK_SCAR_B_L, 0xF0D89u, 1, 1},
-    {"portrait.cheek.scar_b.R", R3I_PORTRAIT_CHEEK_SCAR_B_R, 0xF0D92u, 1, 1},
-    {"portrait.cheek.stubble_b.L", R3I_PORTRAIT_CHEEK_STUBBLE_B_L, 0xF0D8Bu, 1, 1},
-    {"portrait.cheek.stubble_b.R", R3I_PORTRAIT_CHEEK_STUBBLE_B_R, 0xF0D94u, 1, 1},
-    {"portrait.cheek.t2_4_a.L", R3I_PORTRAIT_CHEEK_T2_4_A_L, 0xF0D83u, 1, 1},
-    {"portrait.cheek.t2_4_a.R", R3I_PORTRAIT_CHEEK_T2_4_A_R, 0xF0D8Cu, 1, 1},
+    {"portrait.cheek.blush_b.L", R3I_PORTRAIT_CHEEK_BLUSH_B_L, 0xF0D82u, 1, 1},
+    {"portrait.cheek.blush_b.R", R3I_PORTRAIT_CHEEK_BLUSH_B_R, 0xF0D8Bu, 1, 1},
+    {"portrait.cheek.cheekbone_b.L", R3I_PORTRAIT_CHEEK_CHEEKBONE_B_L, 0xF0D87u, 1, 1},
+    {"portrait.cheek.cheekbone_b.R", R3I_PORTRAIT_CHEEK_CHEEKBONE_B_R, 0xF0D90u, 1, 1},
+    {"portrait.cheek.dimple_b.L", R3I_PORTRAIT_CHEEK_DIMPLE_B_L, 0xF0D83u, 1, 1},
+    {"portrait.cheek.dimple_b.R", R3I_PORTRAIT_CHEEK_DIMPLE_B_R, 0xF0D8Cu, 1, 1},
+    {"portrait.cheek.freckles_b.L", R3I_PORTRAIT_CHEEK_FRECKLES_B_L, 0xF0D84u, 1, 1},
+    {"portrait.cheek.freckles_b.R", R3I_PORTRAIT_CHEEK_FRECKLES_B_R, 0xF0D8Du, 1, 1},
+    {"portrait.cheek.scar_b.L", R3I_PORTRAIT_CHEEK_SCAR_B_L, 0xF0D86u, 1, 1},
+    {"portrait.cheek.scar_b.R", R3I_PORTRAIT_CHEEK_SCAR_B_R, 0xF0D8Fu, 1, 1},
+    {"portrait.cheek.stubble_b.L", R3I_PORTRAIT_CHEEK_STUBBLE_B_L, 0xF0D88u, 1, 1},
+    {"portrait.cheek.stubble_b.R", R3I_PORTRAIT_CHEEK_STUBBLE_B_R, 0xF0D91u, 1, 1},
+    {"portrait.cheek.t2_4_a.L", R3I_PORTRAIT_CHEEK_T2_4_A_L, 0xF0D80u, 1, 1},
+    {"portrait.cheek.t2_4_a.R", R3I_PORTRAIT_CHEEK_T2_4_A_R, 0xF0D89u, 1, 1},
     {"portrait.cheek.t2_4_el_a.L", R3I_PORTRAIT_CHEEK_T2_4_EL_A_L, 0xF0DA7u, 1, 1},
     {"portrait.cheek.t2_4_el_a.R", R3I_PORTRAIT_CHEEK_T2_4_EL_A_R, 0xF0DB1u, 1, 1},
     {"portrait.cheek.t2_4_eu_a.L", R3I_PORTRAIT_CHEEK_T2_4_EU_A_L, 0xF0DA6u, 1, 1},
     {"portrait.cheek.t2_4_eu_a.R", R3I_PORTRAIT_CHEEK_T2_4_EU_A_R, 0xF0DB0u, 1, 1},
-    {"portrait.cheek.t3_5_a.L", R3I_PORTRAIT_CHEEK_T3_5_A_L, 0xF0D84u, 1, 1},
-    {"portrait.cheek.t3_5_a.R", R3I_PORTRAIT_CHEEK_T3_5_A_R, 0xF0D8Du, 1, 1},
+    {"portrait.cheek.t3_5_a.L", R3I_PORTRAIT_CHEEK_T3_5_A_L, 0xF0D81u, 1, 1},
+    {"portrait.cheek.t3_5_a.R", R3I_PORTRAIT_CHEEK_T3_5_A_R, 0xF0D8Au, 1, 1},
     {"portrait.cheek.t3_5_el_a.L", R3I_PORTRAIT_CHEEK_T3_5_EL_A_L, 0xF0DA9u, 1, 1},
     {"portrait.cheek.t3_5_el_a.R", R3I_PORTRAIT_CHEEK_T3_5_EL_A_R, 0xF0DB3u, 1, 1},
     {"portrait.cheek.t3_5_eu_a.L", R3I_PORTRAIT_CHEEK_T3_5_EU_A_L, 0xF0DA8u, 1, 1},
     {"portrait.cheek.t3_5_eu_a.R", R3I_PORTRAIT_CHEEK_T3_5_EU_A_R, 0xF0DB2u, 1, 1},
-    {"portrait.cheek.w2_a.L", R3I_PORTRAIT_CHEEK_W2_A_L, 0xF0D80u, 1, 1},
     {"portrait.cheek.w2_el_a.L", R3I_PORTRAIT_CHEEK_W2_EL_A_L, 0xF0DA1u, 1, 1},
     {"portrait.cheek.w2_el_a.R", R3I_PORTRAIT_CHEEK_W2_EL_A_R, 0xF0DABu, 1, 1},
     {"portrait.cheek.w2_eu_a.L", R3I_PORTRAIT_CHEEK_W2_EU_A_L, 0xF0DA0u, 1, 1},
     {"portrait.cheek.w2_eu_a.R", R3I_PORTRAIT_CHEEK_W2_EU_A_R, 0xF0DAAu, 1, 1},
-    {"portrait.cheek.w3_a.L", R3I_PORTRAIT_CHEEK_W3_A_L, 0xF0D81u, 1, 1},
     {"portrait.cheek.w3_el_a.L", R3I_PORTRAIT_CHEEK_W3_EL_A_L, 0xF0DA3u, 1, 1},
     {"portrait.cheek.w3_el_a.R", R3I_PORTRAIT_CHEEK_W3_EL_A_R, 0xF0DADu, 1, 1},
     {"portrait.cheek.w3_eu_a.L", R3I_PORTRAIT_CHEEK_W3_EU_A_L, 0xF0DA2u, 1, 1},
     {"portrait.cheek.w3_eu_a.R", R3I_PORTRAIT_CHEEK_W3_EU_A_R, 0xF0DACu, 1, 1},
-    {"portrait.cheek.w5_a.L", R3I_PORTRAIT_CHEEK_W5_A_L, 0xF0D82u, 1, 1},
     {"portrait.cheek.w5_el_a.L", R3I_PORTRAIT_CHEEK_W5_EL_A_L, 0xF0DA5u, 1, 1},
     {"portrait.cheek.w5_el_a.R", R3I_PORTRAIT_CHEEK_W5_EL_A_R, 0xF0DAFu, 1, 1},
     {"portrait.cheek.w5_eu_a.L", R3I_PORTRAIT_CHEEK_W5_EU_A_L, 0xF0DA4u, 1, 1},
     {"portrait.cheek.w5_eu_a.R", R3I_PORTRAIT_CHEEK_W5_EU_A_R, 0xF0DAEu, 1, 1},
-    {"portrait.cheek.wrinkle_b.L", R3I_PORTRAIT_CHEEK_WRINKLE_B_L, 0xF0D88u, 1, 1},
-    {"portrait.cheek.wrinkle_b.R", R3I_PORTRAIT_CHEEK_WRINKLE_B_R, 0xF0D91u, 1, 1},
+    {"portrait.cheek.wrinkle_b.L", R3I_PORTRAIT_CHEEK_WRINKLE_B_L, 0xF0D85u, 1, 1},
+    {"portrait.cheek.wrinkle_b.R", R3I_PORTRAIT_CHEEK_WRINKLE_B_R, 0xF0D8Eu, 1, 1},
     {"portrait.chin.cleft.L", R3I_PORTRAIT_CHIN_CLEFT_L, 0xF0E83u, 1, 1},
     {"portrait.chin.cleft.R", R3I_PORTRAIT_CHIN_CLEFT_R, 0xF0E8Au, 1, 1},
     {"portrait.chin.double.L", R3I_PORTRAIT_CHIN_DOUBLE_L, 0xF0E84u, 1, 1},

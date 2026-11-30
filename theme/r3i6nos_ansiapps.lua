@@ -85,7 +85,7 @@ REVERSE[0x3B2], REVERSE[0x3BC] = 225, 230 -- Greek beta and mu stand in for shar
 
 -- ---- ANSIapps Mono: the extended glyphs (docs/ANSIAPPS-MONO-FONT.md) ----------------------------------------------------------------------
 --
--- A cell holds a code page 437 index (0-255), as always, or an EXTENDED cell: T.EXT + a Unicode code point, drawn from ANSIapps Mono (its 4,583
+-- A cell holds a code page 437 index (0-255), as always, or an EXTENDED cell: T.EXT + a Unicode code point, drawn from ANSIapps Mono (its 5,099
 -- code points, and the named gamepad, key, piano, UI, music, status, icon, portrait and game glyphs in Planes 15 and 16). Nothing changes for an app that never asks:
 -- T.decode keeps turning an unknown character into "?" until the app calls T.useMono(true). Glyphs are printed by NAME (T.glyph("pad.btn.A.on"));
 -- a two-cell icon is a list of two cells that stays together (Screen:text prints a list as is, one cell each, never split).

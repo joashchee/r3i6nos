@@ -1,7 +1,7 @@
 # ANSIapps Mono: the font of every ansiapps and r3i6nos app
 
 **ANSIapps Mono is the one official font of the ansiapps family and of every r3i6nos app** (decided 2026-11-25). It is a 10 x 20 pixel monospace bitmap font here (the font's own
-repository, `ansiapps-mono-font`, also makes an 8 x 16 size): **4,583 code points and 2,219 named glyphs** (gamepad buttons and states, keys, a piano, music notation, UI widgets,
+repository, `ansiapps-mono-font`, also makes an 8 x 16 size): **5,099 code points and 2,216 named glyphs** (gamepad buttons and states, keys, a piano, music notation, UI widgets,
 system status, coding symbols, two-cell app and file icons, the **portrait maker's 692 parts** and the **game glyphs**), with **113 wide and 28 tall counterparts** of glyphs
 that otherwise take one cell. It is **clean-room** (drawn from a written brief and the Unicode character names; no other font's shapes were used) and **SIL Open Font License 1.1**
 (Reserved Font Name "ANSIapps Mono"). It replaced R3i6nos Mono and, under it, the IBM VGA 8x16 font (VileR, CC BY-SA 4.0): **no CC BY-SA file is in this repository any more**.
@@ -57,7 +57,7 @@ R36S**, and the font itself is the maintainer's to approve (its repository's roa
 
 - **Code page 437 looks different.** It is no longer VileR's VGA font scaled; it is ANSIapps Mono's own drawing of the same 256 characters at the same cells (same box lines, blocks and metrics).
   Text-mode art made of CP437 still lines up; letters, digits and the pictures (the faces, card suits, arrows) have a new design.
-- **Not in the font yet: 519 code points R3i6nos Mono had** (`glyph-coverage-report.txt` has the live counts; the font's roadmap has them). No app printed them (checked 2026-11-25); the IO Checker's old page did, and was changed.
+- **Drawn 2026-11-26, pending the maintainer's approval: the 519 code points R3i6nos Mono had** (in the font's repository, `docs/MISSING-519.md`; imported here 2026-11-30, so the font now has 5,099 code points, its first U+0000, a blank NUL; `glyph-coverage-report.txt` has the live counts). The IO Checker's text panel shows a sample under "New, to approve". They were:
   In runs: superscripts and subscripts U+2070-208E; `↩ ↪ ↺ ↻ ⇕ ⇦⇧⇨⇩`; `∇ ≢ ⊢ ⋮ ⋯`; the keyboard pictures `⌃ ⌘ ⌥ ⌦ ⌨ ⌫ ⏎` and `⌕`; the media controls `⏩ ⏪ ⏭ ⏮ ⏯ ⏱ ⏳ ⏴-⏺`; the whole control-pictures block U+2400-2421 and `␣`;
   circled digits `① ... ⑳`, `⓪`, `❶ ... ❿`; most geometric shapes (`△ ▷ ▽ ◁ ◇ ◈ ◉ ◌ ◐-◓ ◖ ◗ ◢-◥ ◯ ◻-◾`); `★ ☆ ♡ ☀ ☁ ☐ ☑ ☒ ☰ ☾ ⚑ ⚙ ⚠ ⚡ ✉ ✏ ✓ ✔ ✗ ✘ ✦ ✧ ➔ ➤ ⬛ ⬜`; the music symbols `♩ ♬ ♭ ♮ ♯` and Plane 1's `U+1D100-1D15F`;
   the eighth blocks U+1FB7C-1FB8B; Powerline U+E0A3 and U+E0B8-E0BF; and **`U+F000 + byte`** (the raw code page 437 addressing the old font had). Use the named glyphs (`code.ok`, `ui.check.mixed`, `sys.*`, `staff.*`) where there is one.
@@ -74,8 +74,8 @@ Twelve panels, turned by Fn (R1+Fn back, L1+Fn the first):
 |---|---|---|
 | 1-8 | Text mode, Gamepad (live), Keyboard, Piano, UI widgets, Music, Icons: apps and files, Icons: system | the glyphs drawn the way an app should use them (as before; the text panel now says what the font does not have yet) |
 | 9 | **Wide and tall** | every base glyph that has a counterpart, with its `.wide` and `.tall` beside it, in pages (left and right turn them); says whether all 141 are the size they should be |
-| 10 | **Named glyphs** | all 2,219 named glyphs in code point order, in three size sets (A: one cell, two across, bigger), groups by first word (Y: all, `actor`, `code`, `effect`, `icon`, `item`, `key`, `mus`, `pad`, `piano`, `portrait`, `staff`, `status`, `sys`, `terrain`, `tile`, `ui`, `wall`), X a page back, the D-pad moves a cursor whose name, code point and size are shown |
-| 11 | **Code points** | all 4,583 code points of the font, 48 to a row with the first code point of the row, six pages, a cursor (X and Y turn pages) |
+| 10 | **Named glyphs** | all 2,216 named glyphs in code point order, in three size sets (A: one cell, two across, bigger), groups by first word (Y: all, `actor`, `code`, `effect`, `icon`, `item`, `key`, `mus`, `pad`, `piano`, `portrait`, `staff`, `status`, `sys`, `terrain`, `tile`, `ui`, `wall`), X a page back, the D-pad moves a cursor whose name, code point and size are shown |
+| 11 | **Code points** | all 5,099 code points of the font, 48 to a row with the first code point of the row, seven pages, a cursor (X and Y turn pages) |
 | 12 | **Portrait maker** | a portrait built from the parts (A a new one, X the one before, Y the other layout) drawn 8 x 4 cells, and the checks below |
 
 **The font checks** (`font_check.h`; the panel, the Device report's `== font ==` section (milestone 8 of 11) and `--selftest` all run them):

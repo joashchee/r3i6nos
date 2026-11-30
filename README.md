@@ -24,7 +24,7 @@ A tiny operating system for the **R36S** handheld. It turns on, shows a simple m
   and none of them is in the image.
 - **No emulators, no telemetry, no accounts, and no network at boot.** It goes online only when you choose it.
 
-**The font:** every screen is drawn in **ANSIapps Mono**, the official font of ansiapps, here at 10 x 20 pixels with 4,583 characters (code page 437, box, block and Braille sets, accents, Greek, Cyrillic, music, gamepad buttons, key caps, icons, wide and tall versions of them, a portrait maker's parts and game glyphs).
+**The font:** every screen is drawn in **ANSIapps Mono**, the official font of ansiapps, here at 10 x 20 pixels with 5,099 characters (code page 437, box, block and Braille sets, accents, Greek, Cyrillic, music, gamepad buttons, key caps, icons, wide and tall versions of them, a portrait maker's parts and game glyphs).
 It is drawn clean-room and free to use under the SIL Open Font License 1.1: [what it is and how to use it](docs/ANSIAPPS-MONO-FONT.md).
 
 **Help, news and updates:** join the community on Discord, <https://discord.gg/6q8mrKRKqh>.

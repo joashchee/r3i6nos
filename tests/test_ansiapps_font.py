@@ -46,10 +46,10 @@ class Tables(unittest.TestCase):
     def test_sizes(self):
         j = self.json
         self.assertEqual((j["width"], j["height"], j["base"]), (10, 20, 15))
-        self.assertEqual(len(j["cmap"]), 4583)
-        self.assertEqual(len(j["glyphs"]), 4227)
-        self.assertIn("#define R3MONO_COUNT 4583", self.header)
-        self.assertIn("#define R3MONO_GLYPHS 4227", self.header)
+        self.assertEqual(len(j["cmap"]), 5099)
+        self.assertEqual(len(j["glyphs"]), 4493)
+        self.assertIn("#define R3MONO_COUNT 5099", self.header)
+        self.assertIn("#define R3MONO_GLYPHS 4493", self.header)
 
     def test_c_matches_json(self):
         j = self.json

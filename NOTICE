@@ -3,7 +3,7 @@ r3i6nos: third-party material with its own licence
 The repository's own code is MIT (LICENSE). These parts are not:
 
 ANSIapps Mono (theme/font/ansiapps-mono/, made by scripts/build_ansiapps_font.py from the font's own repository, ansiapps-mono-font)
-  The one font of every r3i6nos app and of the ansiapps family, its 10x20 size: 4,583 code points, 2,219 named glyphs (gamepad, keys, piano, music, UI,
+  The one font of every r3i6nos app and of the ansiapps family, its 10x20 size: 5,099 code points, 2,216 named glyphs (gamepad, keys, piano, music, UI,
   system, icons, the portrait maker's parts, the game glyphs), and the 256 characters of code page 437. Drawn clean-room (from a written brief and the
   Unicode character names; no other font's shapes or outlines were used); the repository's provenance log (provenance/LOG.md) says who drew each batch.
   Licence: SIL Open Font License 1.1, Reserved Font Name "ANSIapps Mono" (theme/font/ansiapps-mono/OFL.txt). The generated tables (C, Lua, JSON, BDF) and

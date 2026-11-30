@@ -102,9 +102,9 @@ static void mono_text(R3Screen *s) {
     r3_put_mono(s, 56, 13, 0xE0B6, R3_CYAN, R3_BLACK);
     mt(s, 36, 14, "↖↗↘↙ ←↑→↓ ↔↕ ⇐⇒⇔ ⇑⇓", R3_ST_BODY);
     mt(s, 36, 15, "●○■□▪▫▲▼◆ ♪♫ ⠿", R3_ST_BODY);
-    r3_text(s, 36, 16, "Not in the font yet:", R3_ST(R3_ST_HINT));
-    r3_text(s, 36, 17, "check marks, ballot boxes,", R3_ST(R3_ST_HINT));
-    r3_text(s, 36, 18, "media keys, flats, sharps", R3_ST(R3_ST_HINT));
+    r3_text(s, 36, 16, "New, to approve:", R3_ST(R3_ST_HINT));          /* the 519 code points drawn 2026-11-26, pending the maintainer */
+    mt(s, 36, 17, "✓✔✗✘ ☐☑☒ ★☆ ⚙⚠⚡ ①②③", R3_ST_BODY);
+    mt(s, 36, 18, "⏮⏪⏯⏩⏭ ♩♬♭♮♯ ⌘⌥⌫⏎ ²₂", R3_ST_BODY);
     r3_text(s, 36, 19, "0O1lI| rn m {}[]() <>", R3_ST(R3_ST_STRONG));
 }
 
