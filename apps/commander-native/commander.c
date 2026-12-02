@@ -890,7 +890,8 @@ static int is_picture_kind(int k) {
     return k == K_PNG || k == K_JPEG || k == K_GIF || k == K_BMP || k == K_ICO || k == K_TGA || k == K_QOI || k == K_PCX || k == K_PNM;
 }
 
-/* How a kind plays (player.h): a Rec demo's frames and a PCM WAV by themselves, other sound and video through ffmpeg, MIDI, modules and music as text through nttplay. */
+/* How a kind plays (player.h): a Rec demo's frames and a PCM WAV by themselves, other sound and video through ffmpeg, MIDI, modules, music as text and Monkey's Audio
+ * (which ffmpeg-min does not read) through nttplay. */
 static int play_mode(int k) {
     if (k == K_R3F) return PL_R3F;
     if (k == K_WAV) return PL_WAV;
@@ -898,7 +899,7 @@ static int play_mode(int k) {
     if (k == K_AIFF || k == K_FLAC || k == K_MP3 || k == K_OGG || k == K_WAVPACK) return PL_AUDIO;
     /* what Neumetik plays, through nttplay (ROADMAP section 27): MIDI, the Tracker's formats, music written as text */
     if (k == K_MIDI || k == K_RMID || k == K_MOD || k == K_S3M || k == K_XM || k == K_IT || k == K_MTM || k == K_STM || k == K_669 || k == K_MED ||
-        k == K_OKT || k == K_TRACKER || k == K_UMF || k == K_MUSICTEXT) return PL_NTT;
+        k == K_OKT || k == K_TRACKER || k == K_UMF || k == K_MUSICTEXT || k == K_APE) return PL_NTT;
     return PL_NONE;
 }
 
@@ -974,6 +975,34 @@ static int ase_show_frame(Viewer *w, int i, char *err, size_t errsz) {
     w->gen++;
     img_free(&full);
     return 0;
+}
+
+/* What `nttplay probe` knows and Info does not say yet: the readers in formats.h go first, a row they made is never repeated. */
+static void info_from_probe(FInfo *in, const char *probe, const char *path) {
+    static const char *keys[][2] = {{"title", "Title"}, {"artist", "Artist"}, {"album", "Album"}, {"genre", "Genre"}, {"date", "Date"}, {"copyright", "Copyright"},
+                                    {"duration", "Duration"}, {"channels", "Channels"}, {"loop", "Loop"}, {"message", "Message"}};
+    for (size_t i = 0; i < sizeof keys / sizeof keys[0]; i++) {
+        char v[232], from[32], d[32];
+        if (!pl_probe_value(probe, keys[i][0], v, sizeof v)) continue;
+        int have = 0;
+        for (int r = 0; r < in->n; r++) if (!strcmp(in->r[r].k, keys[i][1])) have = 1;
+        if (have) continue;
+        if (!strcmp(keys[i][0], "title")) {                  /* a piece with no title of its own is given the file's name: not a tag */
+            const char *name = base_name(path), *dot = strrchr(name, '.');
+            if (dot && strlen(v) == (size_t)(dot - name) && !strncmp(v, name, strlen(v))) continue;
+        }
+        if (!strcmp(keys[i][0], "duration")) {
+            double secs = strtod(v, NULL);
+            if (!(secs > 0 && secs < 1e7)) continue;
+            fmt_duration(secs, d, sizeof d);
+            info_add(in, keys[i][1], "%s", d);
+        } else if (!strcmp(keys[i][0], "channels")) {
+            if (atoi(v) > 0) info_add(in, keys[i][1], "%s", v);
+        } else if (!strcmp(keys[i][0], "loop")) {
+            if (!strcmp(v, "whole")) info_add(in, keys[i][1], "the whole piece");
+            else if (!strcmp(v, "from") && pl_probe_value(probe, "loop_start", from, sizeof from)) info_add(in, keys[i][1], "from %.1f s", strtod(from, NULL));
+        } else info_add(in, keys[i][1], "%s", v);
+    }
 }
 
 /* Open a file in the viewer: work out what it is, then make its tabs. Returns -1 (and err) only when it cannot be read at all. */
@@ -1059,6 +1088,7 @@ static int viewer_open_as(Viewer *w, const char *path, const char *title, char *
             const char *via = NULL;    /* a WAV that is not plain PCM may still play through ffmpeg */
             if (pl_open(&w->pl, path, PL_AUDIO, (double)SDL_GetTicks(), &via) == 0) why = NULL;
         }
+        if (w->pl.mode == PL_NTT) info_from_probe(&info, w->pl.probe, path);
         if (w->pl.mode) { content = w->ntabs; viewer_add(w, TAB_PLAY, "Play"); }
         else info_add(&info, "Play", "not played: %s", why ? why : "it could not be opened");
     }
@@ -3987,7 +4017,7 @@ static void test_play(const char *root) {
         write_file(badmid, hdr, sizeof hdr - 1);
         FILE *fn = fopen(nt, "w");
         if (fn) {
-            fputs("#!/bin/sh\ncase \"$1\" in\n probe) case \"$2\" in *bad*) echo \"nttplay: $2: not a MIDI file\" >&2; exit 1 ;; esac; echo kind=midi; echo title=x; echo duration=1.000 ;;\n decode) head -c 176400 /dev/zero ;;\nesac\n", fn);
+            fputs("#!/bin/sh\ncase \"$1\" in\n probe) case \"$2\" in *bad*) echo \"nttplay: $2: not a MIDI file\" >&2; exit 1 ;; esac; echo kind=midi; echo title=tune; echo artist=A.Person; echo copyright=Nobody; echo channels=3; echo duration=1.000; echo loop=from; echo loop_start=0.500 ;;\n decode) head -c 176400 /dev/zero ;;\nesac\n", fn);
             fclose(fn);
             chmod(nt, 0755);
         }
@@ -4007,6 +4037,21 @@ static void test_play(const char *root) {
         CHECK(pl->fed > 0 || !pl->dev, "its sound reached the device queue (or there is no device)");
         app_action(&a, R3_BACK);
         CHECK(a.view.pl.apid == 0 && a.view.pl.afd <= 0, "closing leaves no nttplay running");
+        CHECK(start_viewer(&a, mid, 1, 0) == 0, "the MIDI file opens on Info");
+        app_compose(&a, &s);
+        CHECK(dump_has(&s, "A.Person") && dump_has(&s, "Nobody") && dump_has(&s, "from 0.5 s"), "Info shows probe's artist, copyright and loop");
+        CHECK(!dump_has(&s, "Title"), "the file's own name is not shown as a title");
+        app_action(&a, R3_BACK);
+        /* Monkey's Audio: by its bytes, played through nttplay; "MAC " as words is text */
+        char ape[PATH_MAX], mac[PATH_MAX];
+        path_join(ape, sizeof ape, root, "tune.ape");
+        path_join(mac, sizeof mac, root, "mac.txt");
+        write_file(ape, "MAC \x96\x0f\0\0\0\0\0\0\0\0\0\0", 16);
+        write_file(mac, "MAC address list\n", 17);
+        CHECK(fx_type_of(ape).kind == K_APE, "a Monkey's Audio file is known (%s)", fx_type_of(ape).label);
+        CHECK(fx_type_of(mac).kind == K_TEXT, "text starting with MAC is text (%s)", fx_type_of(mac).label);
+        CHECK(start_viewer(&a, ape, 0, 0) == 0 && viewer_tab(&a.view)->kind == TAB_PLAY && a.view.pl.mode == PL_NTT, "it plays through nttplay");
+        app_action(&a, R3_BACK);
         CHECK(start_viewer(&a, badmid, 1, 0) == 0 && viewer_tab(&a.view)->kind != TAB_PLAY, "a file nttplay cannot read does not open on Play");
         app_compose(&a, &s);
         CHECK(dump_has(&s, "not a MIDI file") && !dump_has(&s, "nttplay:"), "Info gives nttplay's own reason, without its prefix");

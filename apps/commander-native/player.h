@@ -74,6 +74,7 @@ typedef struct {
     int rate, chans, bps;           /* sample rate, channels, bytes in one frame of sound */
     unsigned long long fed;         /* bytes queued so far */
     int primed;
+    char probe[2048];               /* PL_NTT: what `nttplay probe` printed, for Info */
 } Player;
 
 static unsigned pl_yseq_counter;   /* one count for every player, so a new video never repeats the last frame's number */
@@ -453,11 +454,24 @@ static int pl_ffmpeg_start(Player *p, const char *path, int video, const char **
     return 0;
 }
 
-/* `nttplay probe FILE`, waited for (at most 10 s: it only reads the file): 0 and `*total` the length in seconds (0 when unknown), or -1 and `why` (nttplay's own
+/* The value of `key=` in probe's output into v ("" and 0 when it is not there or empty). */
+static int pl_probe_value(const char *text, const char *key, char *v, size_t cap) {
+    size_t kn = strlen(key);
+    v[0] = 0;
+    for (const char *l = text; l && *l; l = strchr(l, '\n'), l = l ? l + 1 : NULL) {
+        if (strncmp(l, key, kn) || l[kn] != '=') continue;
+        snprintf(v, cap, "%.*s", (int)strcspn(l + kn + 1, "\r\n"), l + kn + 1);
+        break;
+    }
+    return v[0] != 0;
+}
+
+/* `nttplay probe FILE`, waited for (at most 10 s: it only reads the file): 0, `text` what it printed and `*total` the length in seconds (0 when unknown), or -1 and `why` (nttplay's own
  * one-line reason, "nttplay: " and the file name dropped). */
-static int pl_ntt_probe(const char *nt, const char *path, double *total, char *why, size_t cap) {
+static int pl_ntt_probe(const char *nt, const char *path, double *total, char *text, size_t textcap, char *why, size_t cap) {
     int fds[2];
     *total = 0;
+    text[0] = 0;
     if (pipe(fds) != 0) { snprintf(why, cap, "nttplay would not start"); return -1; }
     pid_t c = fork();
     if (c < 0) { close(fds[0]); close(fds[1]); snprintf(why, cap, "nttplay would not start"); return -1; }
@@ -503,6 +517,7 @@ static int pl_ntt_probe(const char *nt, const char *path, double *total, char *w
     const char *d = strstr(out, "duration=");
     if (d && (d == out || d[-1] == '\n')) *total = strtod(d + 9, NULL);
     if (!(*total >= 0 && *total < 1e7)) *total = 0;
+    snprintf(text, textcap, "%.*s", (int)textcap - 1, out);
     return 0;
 }
 
@@ -510,7 +525,7 @@ static int pl_ntt_start(Player *p, const char *path, const char **why) {
     static char reason[200];
     char nt[PATH_MAX];
     if (!pl_find_nttplay(nt, sizeof nt)) { *why = "needs nttplay, not installed here"; return -1; }
-    if (pl_ntt_probe(nt, path, &p->total, reason, sizeof reason) != 0) { *why = reason; return -1; }
+    if (pl_ntt_probe(nt, path, &p->total, p->probe, sizeof p->probe, reason, sizeof reason) != 0) { *why = reason; return -1; }
     char *argv[] = {nt, "decode", (char *)path, "-ar", "44100", NULL};
     if (pl_spawn(argv, &p->afd, &p->apid) != 0) { *why = "nttplay would not start"; return -1; }
     p->has_audio = 1;

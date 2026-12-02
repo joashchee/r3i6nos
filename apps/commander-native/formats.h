@@ -216,7 +216,7 @@ enum {
     K_UNKNOWN, K_TEXT, K_EMPTY,
     /* pictures */ K_PNG, K_JPEG, K_GIF, K_BMP, K_ICO, K_TIFF, K_WEBP, K_PSD, K_HEIF, K_TGA, K_QOI, K_PCX, K_PNM, K_SVG, K_ASE,
     /* text art */ K_ANSI, K_XBIN, K_BINART, K_ADF, K_IDF, K_TND, K_KAN,
-    /* audio */ K_WAV, K_AIFF, K_FLAC, K_MP3, K_OGG, K_MIDI, K_RMID, K_WAVPACK, K_MOD, K_S3M, K_XM, K_IT, K_MTM, K_STM, K_669, K_MED,
+    /* audio */ K_WAV, K_AIFF, K_FLAC, K_MP3, K_OGG, K_MIDI, K_RMID, K_WAVPACK, K_APE, K_MOD, K_S3M, K_XM, K_IT, K_MTM, K_STM, K_669, K_MED,
     K_OKT, K_TRACKER, K_UMF, K_MUSICTEXT,
     /* video */ K_MP4, K_AVI, K_MKV, K_ASF, K_FLV, K_MPEGPS, K_MPEGTS, K_R3F,
     /* documents */ K_PDF, K_OLE, K_RTF, K_OOXML, K_ODF, K_EPUB, K_HTML, K_EML, K_MBOX, K_XML, K_JSON, K_CSV,
@@ -439,6 +439,9 @@ static FType ff_identify(const FFile *f) {
     const uint8_t *h = f->head;
     const char *ext = f->ext;
     if (f->size == 0) return ff_type(K_EMPTY, "Empty", "Empty file");
+    /* Monkey's Audio: "MAC " and the version times 1000 (so text that starts with MAC is not taken for it); behind an ID3 tag only the name says */
+    if ((f->hn >= 6 && FF_AT(f, 0, "MAC ") && rd16le(h + 4) >= 1000 && rd16le(h + 4) < 5000) || (!strcmp(ext, "ape") && FF_AT(f, 0, "ID3")))
+        return ff_type(K_APE, "Audio", "Monkey's Audio");
     if (FF_AT(f, 0, "RIFF")) {
         if (FF_AT(f, 8, "WAVE")) return ff_type(K_WAV, "Audio", "WAV audio");
         if (FF_AT(f, 8, "AVI ")) return ff_type(K_AVI, "Video", "AVI video");

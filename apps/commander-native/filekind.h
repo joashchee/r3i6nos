@@ -14,7 +14,7 @@ static const struct { int kind; const char *exts; } FK_EXTS[] = {
     {R3_FK_ARCHIVE, " zip 7z rar tar gz tgz bz2 tbz tbz2 xz txz zst lz lzma lz4 lzh lha arj cab z zoo arc sit cpio ace jar war pk3 pak wad "},
     {R3_FK_IMAGE, " png jpg jpeg jpe gif bmp webp tif tiff tga pcx ico cur psd ase aseprite xpm xbm svg heic avif iff lbm ilbm sgi ppm pgm pbm pnm "
                   "dds qoi hdr ans ansi xb idf pcb ice "},
-    {R3_FK_AUDIO, " wav mp3 mp2 ogg oga opus flac m4a aac wma aif aiff au voc mid midi kar rmi mod xm s3m it 669 med mtm stm ult umx nsf nsfe spc sid "
+    {R3_FK_AUDIO, " wav mp3 mp2 ogg oga opus flac ape m4a aac wma aif aiff au voc mid midi kar rmi mod xm s3m it 669 med mtm stm ult umx nsf nsfe spc sid "
                   "vgm vgz gbs hes kss ay sap sndh ym rmt fur mds mgs gym "},
     {R3_FK_VIDEO, " mp4 m4v mkv avi mov webm wmv asf flv mpg mpeg ogv 3gp vob r3f "},
     {R3_FK_DOC, " txt md markdown rst pdf doc docx odt rtf epub html htm csv tsv log man tex ps chm djvu ods xls xlsx ppt pptx odp asc 1st nfo diz "},
