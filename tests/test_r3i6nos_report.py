@@ -901,7 +901,9 @@ class VideoSections(Fake):
         self.assertRegex(s, r"INFO /dev/ion: file 000, not readable and writable by this user" if os.geteuid() != 0 else r"INFO /dev/ion: ")
         self.assertIn("INFO /dev/dri: card0", s)
         self.assertIn("INFO /proc/devices: video4linux, mpp_service", s)
-        self.assertIn("PASS a video accelerator node is usable: /dev/mpp_service, /dev/rga", s)
+        # root may open a mode 000 node, so for root (a Docker run) ion counts too
+        usable = "/dev/mpp_service, /dev/rga" if os.geteuid() != 0 else "/dev/ion, /dev/mpp_service, /dev/rga"
+        self.assertIn(f"PASS a video accelerator node is usable: {usable}:", s)
         self.assertNotIn("/dev/video0, ", s.split("PASS a video accelerator")[1].split("\n")[0], "video nodes are not accelerators")
         self.assertNotIn("INFO verdict", s)
 
