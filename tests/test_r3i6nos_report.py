@@ -104,6 +104,33 @@ class Fake(unittest.TestCase):
 
 
 class SystemReport(Fake):
+    def test_realtime_priority_is_reported(self):
+        cases = ((True, (20, ""), "PASS real-time priority: SCHED_FIFO 10 granted (limit 20)"),
+                 (True, (0, "Operation not permitted"), "FAIL real-time priority: SCHED_FIFO 10 refused: Operation not permitted (limit 0"),
+                 (False, (0, "Operation not permitted"), "INFO real-time priority: not granted here (limit 0"),
+                 (False, (20, "Operation not permitted"), "FAIL real-time priority: SCHED_FIFO 10 refused"),
+                 (True, None, "SKIP real-time priority: "))
+        for from_menu, got, want in cases:
+            m = load(self.env)
+            lines = []
+            r = mock.Mock()
+            r.line = lambda *a: lines.append(f"{a[0]} {a[1]}: {a[2]}")
+            with mock.patch.object(m, "realtime_probe", return_value=got):
+                m.realtime(r, from_menu)
+            self.assertEqual(len(lines), 1)
+            self.assertTrue(lines[0].startswith(want), lines[0])
+        self.report()
+        self.assertRegex(self.text(self.t / "sys2/r3i6nos"), r"(?m)^(PASS|FAIL|SKIP) real-time priority: ")
+
+    @unittest.skipUnless(hasattr(os, "sched_setscheduler"), "needs Linux")
+    def test_realtime_probe_leaves_the_report_alone(self):
+        m = load(self.env)
+        before = os.sched_getscheduler(0)
+        limit, why = m.realtime_probe()
+        self.assertIsInstance(limit, int)
+        self.assertIsInstance(why, str)
+        self.assertEqual(os.sched_getscheduler(0), before)
+
     def test_setup_section_says_how_the_card_was_made(self):
         t = self.t
         for d in ("var", "boot"):

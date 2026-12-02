@@ -205,7 +205,40 @@ def gb(n):
 
 # ---- sections -------------------------------------------------------------------------------------------------------------------
 
-def system(r, rel):
+RT_ASK = 10        # the SCHED_FIFO priority tried: what an audio thread asks for (docs/SOUND.md, "Real-time priority for sound threads")
+
+
+def realtime_probe():
+    """(this process's real-time priority limit, "" when SCHED_FIFO at RT_ASK was granted or else why not), or None where Linux's calls are missing.
+    The try is made in a child that exits at once, so the report itself never runs real time."""
+    if not hasattr(os, "sched_setscheduler"):
+        return None
+    import resource
+    limit = resource.getrlimit(resource.RLIMIT_RTPRIO)[0]
+    code = ("import os,sys\ntry: os.sched_setscheduler(0, os.SCHED_FIFO, os.sched_param(int(sys.argv[1])))\n"
+            "except OSError as e: sys.exit(e.strerror)")
+    status, _, err = run_full([sys.executable, "-I", "-c", code, str(RT_ASK)])
+    return limit, "" if status == 0 else (err or "the try could not be run")
+
+
+def realtime(r, from_menu):
+    """Whether an app started the way this report was can give its audio thread real-time priority."""
+    got = realtime_probe()
+    if got is None:
+        r.line("SKIP", "real-time priority", "this system has no sched_setscheduler")
+        return
+    limit, why = got
+    shown = "unlimited" if limit < 0 else str(limit)
+    if not why:
+        r.line("PASS", "real-time priority", f"SCHED_FIFO {RT_ASK} granted (limit {shown})")
+    elif 0 <= limit < RT_ASK and not from_menu:
+        r.line("INFO", "real-time priority", f"not granted here (limit {shown}: only what the menu starts gets one); run Settings > Device reports")
+    else:
+        r.line("FAIL", "real-time priority", f"SCHED_FIFO {RT_ASK} refused: {why} (limit {shown}, goal: granted; loveos.service sets LimitRTPRIO=20, "
+                                             "which applies after a restart)")
+
+
+def system(r, rel, from_menu=False):
     r.step("the build and the system")
     r.section("system")
     if rel:
@@ -227,6 +260,7 @@ def system(r, rel):
         mem[k] = v.strip()
     if "MemTotal" in mem:
         r.line("INFO", "memory", f"total {mem['MemTotal']}, available {mem.get('MemAvailable', '?')}")
+    realtime(r, from_menu)
 
 
 def setup_section(r):
@@ -1598,7 +1632,7 @@ def main(argv):
     except OSError as e:
         print(f"r3i6nos-report: cannot write the report: {e}", file=sys.stderr)
         return 1
-    for part in (lambda: (system(r, rel), setup_section(r)), lambda: boot(r), lambda: sound(r), lambda: clock(r), lambda: storage(r, cards), lambda: saved_settings(r), lambda: packages(r), lambda: runtimes(r), lambda: usb_sections(r), lambda: power_section(r), lambda: video_hardware(r), lambda: video_decode(r)):
+    for part in (lambda: (system(r, rel, "--from-settings" in argv), setup_section(r)), lambda: boot(r), lambda: sound(r), lambda: clock(r), lambda: storage(r, cards), lambda: saved_settings(r), lambda: packages(r), lambda: runtimes(r), lambda: usb_sections(r), lambda: power_section(r), lambda: video_hardware(r), lambda: video_decode(r)):
         try:
             part()
         except Exception as e:  # a broken check is a line in the report, never a missing report

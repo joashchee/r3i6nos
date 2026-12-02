@@ -94,6 +94,31 @@ Off, a 1 kHz tone on the left only, the right only, both, and a short loop of mu
 code by `mixer.sample` so no recording is in the image. It loops while the screen is up and stops when you leave it. The Playback
 Path can be changed here to try the other outputs; the jack sets it again when headphones go in or out.
 
+## Real-time priority for sound threads
+
+A sound thread that runs at normal priority waits its turn behind everything else, and at small buffers a late turn is a click. On the unit
+PlayFont's spike (0.2.1, 2026-12-02) asked for `SCHED_FIFO` and was refused ("Operation not permitted"), and had audible clicks at 128 and
+256 frames. The login user may not use real-time scheduling unless its resource limit says so, and the limit was 0.
+
+`loveos.service` now sets **`LimitRTPRIO=20`**. Everything the session starts inherits it: the menu, native apps (`loveos-session` →
+`run_app.sh` → the app), LÖVE games, ports, and what the menu itself runs (Settings > Device reports and Rec demos). A shell over SSH does
+not (its limit stays 0). No app runs as root and nothing else is granted.
+
+How an app uses it: from the sound thread itself (SDL's audio callback, once), `pthread_setschedparam(pthread_self(), SCHED_FIFO, &p)` with
+`p.sched_priority` of 20 at most; 10 is enough. **Treat a refusal as normal** (an older image, a laptop, SSH) and carry on. A real-time
+thread must block between buffers and never spin or wait on the card: while it runs, nothing at normal priority runs on that core. The
+kernel's own throttle (`sched_rt_runtime_us`, 95% of each second unless changed) is what is left to stop a runaway one. This limit is open
+to every app and third-party port the menu starts, not only to sound.
+
+**The unit's kernel (4.4.189):** its `Image`, as captured from the card, has the CPU bandwidth files (`cfs_quota_us`) but no
+`rt_runtime_us` cgroup file, so real-time group scheduling looks to be off and the limit should be all that was missing. That is read from
+the file, **not tried on the unit**: `r3i6nos-report`'s `system` section says `real-time priority: SCHED_FIFO 10 granted` or why not (run
+it from Settings > Device reports), and PlayFont's spike says "real-time thread". Whether it removes the clicks is not shown either.
+
+`tests/test_rtprio_docker.sh` runs the real `loveos-session` and `run_app.sh` as a login user in Debian 12 with the unit's limit: a native
+app's second thread and a program the menu runs get `SCHED_FIFO`, and are refused with a limit of 0. Docker sets the limit there, not
+systemd, and its kernel is not the unit's.
+
 ## The device report
 
 r3i6nos's report (`r3i6nos-report`, `sound` section) gets `r3i6nos-sound status`: every card by name, the output (card 0 or a USB

@@ -12,6 +12,9 @@ Type=simple
 User=loveos
 Group=loveos
 SupplementaryGroups=video audio input render
+# Lets an app give its audio thread real-time priority (SCHED_FIFO up to 20) without root; the menu and every app it starts inherit it
+# (docs/SOUND.md, "Real-time priority for sound threads"). Without it the kernel answers "Operation not permitted".
+LimitRTPRIO=20
 RuntimeDirectory=loveos
 # The battery history (Settings > Battery): /var/lib/r3i6nos-battery, owned by loveos, kept across reboots.
 StateDirectory=r3i6nos-battery

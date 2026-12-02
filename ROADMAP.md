@@ -138,6 +138,12 @@ document that has the detail. **Apps have run on a real R36S since 2026-11-09** 
   - [x] **`Failed to start wpa_supplicant` at boot** (seen 2026-11-09 on the unit): the wpasupplicant package's own D-Bus service, enabled by its install script, with no D-Bus daemon in the image.
     `configure_rootfs.sh` now unwires and masks it (r3i6nos-net starts `wpa_supplicant` itself, only on request). **Confirmed on the unit** (2026-11-09, image `53f46b3`): no message, and the system report finds no failed units. **Untested:** joining Wi-Fi with the service masked.
   - **macOS will not mount BOOT** (`fsck_msdos` is clean). Suspect: FAT hidden-sectors field is 0 (`mkfs.fat -h`). Not yet fixed.
+- [x] **Real-time priority for sound threads** (2026-12-02, asked for by PlayFont: its spike 0.2.1 on the unit was refused `SCHED_FIFO` and clicked at
+  128 and 256 frames; `docs/SOUND.md`, "Real-time priority for sound threads"): `LimitRTPRIO=20` in `loveos.service`, inherited by the menu and every
+  app it starts; `r3i6nos-report` says whether `SCHED_FIFO` is granted. Tested in Debian 12 under Docker through the real `loveos-session` and
+  `run_app.sh` (`tests/test_rtprio_docker.sh`). **Untested on the unit.**
+  - [ ] [S] **On the unit** (blocked on the maintainer: a system package or a new card, then a restart): `r3i6nos-report` from Settings > Device
+    reports says granted; PlayFont's spike says "real-time thread"; whether the clicks at 128 and 256 frames go (PlayFont's roadmap 9.1).
 - [ ] [S] **A LÖVE 11.5 game and a 12.0 game** run and return to the menu.
 - [ ] [S] **A `.deb`** installs, launches and uninstalls by removal. Installs and launches: yes (KlamANSI, 2026-11-09). Uninstall by removal: not tried.
 - [ ] [M] **Fix** what hardware shows; record each unit tested in the README.

@@ -334,5 +334,12 @@ R3I6NOS_NEXT_DIR="$T/run" R3I6NOS_SYSTEMCTL="$T/systemctl" overlay/usr/local/bin
 grep -q '^ExecStopPost=+/usr/local/bin/r3i6nos-poweroff' overlay/etc/systemd/system/loveos.service || fail "unit lacks ExecStopPost"
 grep -q '^StateDirectory=r3i6nos-battery' overlay/etc/systemd/system/loveos.service || fail "unit has no state folder for the battery history"
 grep -q '^Restart=on-failure' overlay/etc/systemd/system/loveos.service || fail "unit would restart after a clean shutdown exit"
+# the audio threads' real-time priority (docs/SOUND.md): the limit is the unit's, in [Service], and nothing between the unit and an app may change it
+# (tests/test_rtprio_docker.sh runs the chain)
+[ "$(sed -n '/^\[Service\]/,/^\[Install\]/p' overlay/etc/systemd/system/loveos.service | grep -c '^LimitRTPRIO=20$')" = 1 ] || fail "the session unit has no LimitRTPRIO=20 under [Service]"
+grep -q '^LimitRTPRIO=20$' "$R/etc/systemd/system/loveos.service" || fail "the image's session unit has no real-time priority limit"
+if grep -nE '(ulimit|prlimit|setpriv|systemd-run|runuser|sudo -u)[[:space:]]' overlay/usr/local/bin/loveos-session overlay/usr/local/bin/run_app.sh | grep -v '^[^:]*:[0-9]*:[[:space:]]*#'; then
+    fail "something on the way from the session to an app changes its limits or leaves the session"
+fi
 
 echo "configure_rootfs and session: ok"

@@ -68,6 +68,7 @@ A `kind: system` package is the part of the image that is **files**: `opt/loveos
 
 - **It must carry a valid signature**, from the catalog entry (`index.json.sig` covers its `sha256`), **and only from the catalog**: no inbox install, no push, no unsigned file, whatever the prompt says. This is the one place a program running as `loveos` could get root, so it is closed (rules 6, 7).
 - It backs up every file it replaces to `/var/lib/r3i6nos/rollback/<from>-<to>/`, renames each new file into place, runs `systemctl daemon-reload`, restarts the menu (the session exits and starts again), and writes `etc/r3i6nos-release` last (About then shows the new version and commit).
+- **A changed `loveos.service` needs a restart of the unit.** The helper reloads systemd and restarts only the menu's process, not the service, so a new setting there (`LimitRTPRIO`, `docs/SOUND.md`) holds from the next start (Settings > Shutdown, then power on).
 - **Rollback by itself.** It leaves `/var/lib/r3i6nos/system-pending` with the old and new version. The menu, once it has drawn its first screen, removes it. If the file is still there at the next two boots (`r3i6nos-bootstate` counts them), the files come back from the rollback folder before the session starts. A bad menu cannot leave a unit that needs a card out.
 - The default apps (IO Checker, Commander) need no system package: a `.deb` of the same name on a card already replaces the built-in (`deb_watcher.py`), so they update as apps.
 
