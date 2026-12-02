@@ -49,10 +49,13 @@ done < /r3/tools/nttview/commands.txt
 echo "    commands.txt: $n lines ran"
 cp /tmp/n/build/nttview /out/nttview
 { printf "nttview for the R36S: third-party software\n\n---- RECOIL, the Retro Computer Image Library (MIT) ----\n\n"
-  cat /tmp/n/third_party/RECOIL-VERSION; printf "\n"; cat /tmp/n/third_party/recoil-7.0.0/LICENSE; } > /out/NOTICE'
-docker run --rm --platform linux/arm64 -v "$SRC":/nttview:ro -v "$REPO":/r3:ro -v "$OUT":/out debian:bookworm bash -c "$inner" || die "the build failed"
+  cat /tmp/n/third_party/RECOIL-VERSION; printf "\n"; cat /tmp/n/third_party/recoil-7.0.0/LICENSE; } > /out/NOTICE
+# the container is root: on Linux (CI) the files would stay owned by root, so they are made runnable and handed to the caller here
+chmod 755 /out/nttview
+chown "$OWNER" /out/nttview /out/NOTICE'
+docker run --rm --platform linux/arm64 -e OWNER="$(id -u):$(id -g)" -v "$SRC":/nttview:ro -v "$REPO":/r3:ro -v "$OUT":/out debian:bookworm bash -c "$inner" || die "the build failed"
 [ -s "$OUT/nttview" ] || die "the build left no nttview"
 [ -s "$OUT/NOTICE" ] || die "the build left no NOTICE"
 echo "nttview $commit $date" > "$OUT/SOURCE"
-chmod 755 "$OUT/nttview"
+[ -x "$OUT/nttview" ] || die "the built nttview is not executable"
 echo "[*] build/nttview/ ready: $(cat "$OUT/SOURCE"), $(du -h "$OUT/nttview" | cut -f1)"
