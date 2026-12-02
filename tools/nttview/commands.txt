@@ -1,0 +1,30 @@
+# nttview's command list: what `nttview-report` times on the unit and `nttview-demo` shows (tools/qjs-node/report.py, demo.py; docs/DEVICE-REPORTS.md).
+# The pictures are the samples the image carries at /usr/share/nttview/samples (tools/nttview/make_samples.py). A command writes only to o/.
+
+#@hero probe: Probe a picture: its platform, size and colours
+#@hero decode: Decode a retro picture to a PNG
+#@hero formats: List the formats it reads
+
+#@feature probe
+#@say Says what a picture is.
+probe /usr/share/nttview/samples/spectrum.scr
+#@say Several files, one process.
+probe /usr/share/nttview/samples/koala.koa /usr/share/nttview/samples/amiga.iff
+#@feature -
+
+#@feature decode
+#@say A ZX Spectrum screen.
+decode -o o/spectrum.png /usr/share/nttview/samples/spectrum.scr
+#@say A Commodore 64 Koala picture, in square pixels.
+decode --square -o o/koala.png /usr/share/nttview/samples/koala.koa
+#@say An Amiga IFF picture.
+decode -o o/amiga.png /usr/share/nttview/samples/amiga.iff
+#@feature -
+
+#@feature formats
+#@say Every extension it reads, with its platform.
+formats
+#@feature -
+
+# what is outside the features: the stream a frontend reads
+decode /usr/share/nttview/samples/amiga.iff

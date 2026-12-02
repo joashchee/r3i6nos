@@ -864,3 +864,15 @@ Why: the font's drafts (section 43) are to be redrawn by the maintainer, and 677
 - [ ] [M] **Keymap remap** in the C theme (help and test only today, `theme/r3i6nos_keymap.h`), then the editor's one-touch buttons (Y tool, Select/Start glyphs) can be remapped.
 - [ ] [S] **The screen mirror shows the edited pictures**: it sends cells, so it shows blanks where the editor paints glyphs itself; send the edited glyphs' pixels, or say so on the mirror page.
 - [ ] [L] **Proportional and taller fonts, and other formats** (PSF, TTF, a bitmap font's PNG strip) if another font is brought: a canvas that pages for cells over 20 rows, and per-glyph advance.
+
+## 45. nttview: retro pictures, one decoder in the image (maintainer's request 2026-12-02; the program is drawn up in `~/Coding/nttview`)
+
+- [x] **Shipped by default, like nttplay** (2026-12-02): `scripts/build-nttview.sh` (Debian 12 arm64 in Docker, the checkout only read; nttview's contract tests and
+  `tools/nttview/commands.txt` run in the build), `/usr/bin/nttview` with `nttview-report`, `nttview-demo` and samples (`tools/nttview/`), RECOIL's notice, the
+  same R36S grant as nttplay; `configure_rootfs.sh` and `check_image.sh` fail without it. **Not in a flashed image, untested on a unit.**
+- [x] **The grant confirmed** (2026-12-02, the maintainer: nttview's licence follows nttplay's), as `/usr/share/doc/nttview/copyright` has it.
+- [ ] [S] **`NTTVIEW_TOKEN` in r3i6nos's GitHub secrets** (blocked on the maintainer): CI clones the private repository to build it; until then the image job fails.
+- [ ] [M] **Commander opens retro pictures through it**: probe to identify, decode to PNG for the Picture tab (RECOIL's extensions, IFF, PICT, WPG, FLI/FLC, Palm
+  icons); corpus files for it.
+- [ ] [S] **On the unit:** `nttview-report` and `nttview-demo` from Settings; the time of a large decode.
+

@@ -25,6 +25,8 @@ ln -s /lib/systemd/system/wpa_supplicant.service "$R/etc/systemd/system/dbus-fi.
 touch "$R/etc/ssh/ssh_host_ed25519_key" "$R/etc/ssh/ssh_host_ed25519_key.pub" "$R/etc/ssh/ssh_host_rsa_key" "$R/etc/ssh/sshd_config"
 for v in 11.5 12.0; do mkdir -p "$T/loveapps/Love $v"; python3 -I scripts/pack_love.py apps/io-checker-love "$T/loveapps/Love $v/IO_Checker.love" >/dev/null; done
 mkdir -p "$T/nttplay"; printf '#!/bin/sh\necho fake nttplay\n' > "$T/nttplay/nttplay"; echo "neumetik abc1234 2026-11-12" > "$T/nttplay/SOURCE"; echo "third-party notice" > "$T/nttplay/NOTICE"
+mkdir -p "$T/nttview"; printf '#!/bin/sh\necho fake nttview\n' > "$T/nttview/nttview"; echo "nttview def5678 2026-12-02" > "$T/nttview/SOURCE"; echo "RECOIL MIT" > "$T/nttview/NOTICE"
+export R3I6NOS_NTTVIEW_BUILD="$T/nttview"
 mkdir -p "$T/ffmpeg"; printf '#!/bin/sh\necho fake ffmpeg\n' > "$T/ffmpeg/ffmpeg"
 R3I6NOS_LOVE_BUILD="$T/love" R3I6NOS_NATIVE_BUILD="$T/native" R3I6NOS_LOVE_APPS_BUILD="$T/loveapps" R3I6NOS_FFMPEG_BUILD="$T/ffmpeg" R3I6NOS_NTTPLAY_BUILD="$T/nttplay" scripts/configure_rootfs.sh "$R" >/dev/null
 
@@ -34,6 +36,16 @@ R3I6NOS_LOVE_BUILD="$T/love" R3I6NOS_NATIVE_BUILD="$T/native" R3I6NOS_LOVE_APPS_
 # it is GPL, so what the licence asks ships with it, and survives the trim of /usr/share/doc
 [ -f "$R/usr/share/doc/ffmpeg-min/copyright" ]  || fail "ffmpeg's copyright file was trimmed away or never written"
 grep -q 'General Public License' "$R/usr/share/doc/ffmpeg-min/copyright" || fail "ffmpeg's copyright file does not name its licence"
+[ "$("$R/usr/bin/nttview")" = "fake nttview" ]   || fail "the installed nttview is not the one built"
+grep -q 'def5678' "$R/usr/share/doc/nttview/copyright" || fail "nttview's copyright file does not name its commit"
+grep -q 'source code stays proprietary' "$R/usr/share/doc/nttview/copyright" || fail "nttview's copyright file does not keep the source proprietary"
+grep -q 'RECOIL MIT' "$R/usr/share/nttview/NOTICE" || fail "RECOIL's notice is not in the image"
+for f in nttview-report nttview-demo; do
+    [ -x "$R/usr/bin/$f" ]                        || fail "$f is not installed executable (rules 9 and 11)"
+    [ -L "$R/opt/loveos/bin/$f" ]                 || fail "$f is not linked into the tools folder"
+done
+for f in commands.txt NOTICE-font samples/spectrum.scr samples/koala.koa samples/amiga.iff; do [ -s "$R/usr/share/nttview/$f" ] || fail "nttview's $f is not in the image"; done
+grep -q '^APP = "nttview"' "$R/usr/bin/nttview-demo" || fail "nttview-demo has no baked app name"
 [ -x "$R/usr/bin/nttplay" ]                      || fail "nttplay is not installed executable"
 [ "$("$R/usr/bin/nttplay")" = "fake nttplay" ]   || fail "the installed nttplay is not the one built"
 grep -q 'abc1234' "$R/usr/share/doc/nttplay/copyright" || fail "nttplay's copyright file (kept by the doc trim) does not name the Neumetik commit"
@@ -130,12 +142,20 @@ case "$M" in *h0.*) fail "run_app.sh mapping still has a hat D-pad" ;; esac
 [ -f "$R/opt/loveos/defaults/native_deb/IO_Checker_Native.deb" ] || fail "default native deb not installed"
 [ "$(find "$R/opt/loveos/defaults" -type f ! -perm -444 | wc -l | tr -d ' ')" = 0 ] || fail "defaults must be world-readable"
 R2="$T/rootfs-no-native"; mkdir -p "$R2"
-R3I6NOS_LOVE_BUILD="$T/love" R3I6NOS_NATIVE_BUILD="$T/nothing-here" R3I6NOS_LOVE_APPS_BUILD="$T/nothing-here" R3I6NOS_FFMPEG_BUILD="$T/nothing-here" R3I6NOS_ALLOW_NO_NTTPLAY=1 R3I6NOS_NTTPLAY_BUILD="$T/nothing-here" scripts/configure_rootfs.sh "$R2" >/dev/null 2>"$T/warn.txt" \
+R3I6NOS_LOVE_BUILD="$T/love" R3I6NOS_NATIVE_BUILD="$T/nothing-here" R3I6NOS_LOVE_APPS_BUILD="$T/nothing-here" R3I6NOS_FFMPEG_BUILD="$T/nothing-here" R3I6NOS_ALLOW_NO_NTTPLAY=1 R3I6NOS_NTTPLAY_BUILD="$T/nothing-here" R3I6NOS_ALLOW_NO_NTTVIEW=1 R3I6NOS_NTTVIEW_BUILD="$T/nothing-here" scripts/configure_rootfs.sh "$R2" >/dev/null 2>"$T/warn.txt" \
     || fail "a missing native app must be a warning, not an error"
 grep -q 'No native default app' "$T/warn.txt" || fail "no warning when the native app is missing"
 if grep -q 'No LÖVE default app' "$T/warn.txt"; then fail "the image still expects a LÖVE app"; fi
 grep -q 'No minimal ffmpeg' "$T/warn.txt"   || fail "no warning when ffmpeg is missing"
 grep -q 'No nttplay' "$T/warn.txt"          || fail "no warning when nttplay is missing"
+grep -q 'No nttview' "$T/warn.txt"          || fail "no warning when nttview is missing"
+[ ! -e "$R2/usr/bin/nttview" ] || fail "phantom nttview without a binary"
+[ ! -e "$R2/usr/share/nttview" ] || fail "phantom nttview files without a binary"
+R5="$T/rootfs-no-nttview"; mkdir -p "$R5"
+if R3I6NOS_LOVE_BUILD="$T/love" R3I6NOS_NATIVE_BUILD="$T/native" R3I6NOS_LOVE_APPS_BUILD="$T/loveapps" R3I6NOS_FFMPEG_BUILD="$T/ffmpeg" R3I6NOS_NTTPLAY_BUILD="$T/nttplay" R3I6NOS_NTTVIEW_BUILD="$T/nothing-here" scripts/configure_rootfs.sh "$R5" >/dev/null 2>"$T/err5.txt"; then
+    fail "a missing nttview must stop configure_rootfs.sh"
+fi
+grep -q 'No nttview' "$T/err5.txt" || fail "the error does not say nttview is missing"
 # Without the escape hatch a missing nttplay stops the build: an image that cannot play MIDI or tracker music must not be made by mistake (0.2.0 shipped one).
 R4="$T/rootfs-no-nttplay"; mkdir -p "$R4"
 if env -u R3I6NOS_ALLOW_NO_NTTPLAY R3I6NOS_LOVE_BUILD="$T/love" R3I6NOS_NATIVE_BUILD="$T/native" R3I6NOS_LOVE_APPS_BUILD="$T/loveapps" R3I6NOS_FFMPEG_BUILD="$T/ffmpeg" R3I6NOS_NTTPLAY_BUILD="$T/nothing-here" scripts/configure_rootfs.sh "$R4" >/dev/null 2>"$T/err4.txt"; then

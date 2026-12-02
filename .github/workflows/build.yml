@@ -194,6 +194,16 @@ jobs:
           cat /proc/sys/fs/binfmt_misc/qemu-aarch64
           docker run --rm --platform linux/arm64 debian:bookworm uname -m | grep -qx aarch64
 
+      # nttview (private, no workflow of its own) is built here from its source, after binfmt is registered: the container is arm64 under qemu. NTTVIEW_TOKEN is
+      # a fine-grained token with read access to joashchee/nttview's contents (the maintainer's secret). The image must carry nttview. NOT RUN YET.
+      - name: Build nttview
+        env:
+          GH_TOKEN: ${{ secrets.NTTVIEW_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "::error::the NTTVIEW_TOKEN secret is not set: it lets this workflow read joashchee/nttview (Settings > Secrets and variables > Actions)"; exit 1; fi
+          gh repo clone joashchee/nttview "$RUNNER_TEMP/nttview" -- --depth 1
+          scripts/build-nttview.sh "$RUNNER_TEMP/nttview"
+
       - name: Fetch QuickJS (pinned; the toolchain test builds the sample CLI with it)
         run: |
           mkdir -p vendor
@@ -234,6 +244,13 @@ jobs:
           $F -demuxers | grep -q psd_pipe
           sudo test -s "$R/usr/share/ffmpeg-min/GPL-2"
           sudo test -s "$R/usr/share/ffmpeg-min/NOTICE"
+
+      - name: Smoke test nttview under qemu
+        run: |
+          R=build/rootfs
+          sudo qemu-aarch64-static -L $R $R/usr/bin/nttview probe $R/usr/share/nttview/samples/amiga.iff | grep -q '^width=320$'
+          sudo test -s "$R/usr/share/doc/nttview/copyright"
+          sudo test -s "$R/usr/share/nttview/NOTICE"
 
       - name: Smoke test nttplay under qemu
         # The binary in the rootfs runs against the rootfs's own libc: not that it keeps up on the unit.

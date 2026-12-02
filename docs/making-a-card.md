@@ -24,7 +24,7 @@ One-off: `brew install mtools e2fsprogs`.
 ## Built-in apps
 
 Every image carries **Commander** (a file manager and viewer) and the **native IO Checker** (`apps/README.md`) as `.deb` apps, **PortMaster** for testing (`docs/PORTMASTER.md`), the LÖVE 11.5 and 12.0
-runtimes, `nttplay` and a minimal `ffmpeg`, so the menu is never empty and you can check the buttons, screen, sound and cards before adding any games. They live on the system partition,
+runtimes, `nttplay`, `nttview` and a minimal `ffmpeg`, so the menu is never empty and you can check the buttons, screen, sound and cards before adding any games. They live on the system partition,
 not on `EASYROMS`. (The LÖVE builds of the IO Checker were taken out of the image on 2026-11-18; they stay in `apps/io-checker-love/` and go on a card's `Love 11.5/` or `Love 12.0/` like any game.)
 
 ## The R36S ports go on too

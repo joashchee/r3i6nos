@@ -144,6 +144,40 @@ else
     fi
 fi
 
+# nttview (ROADMAP section 45, built by scripts/build-nttview.sh from the nttview repository): the one decoder of retro picture formats, shipped like nttplay:
+# /usr/bin/nttview, frontends run it and none carries its own. Same R36S grant as nttplay (the source stays proprietary); RECOIL's MIT notice travels in
+# /usr/share/nttview/NOTICE, outside /usr/share/doc, which the trim below empties.
+NTTVIEW_BUILD="${R3I6NOS_NTTVIEW_BUILD:-$REPO/build/nttview}"
+if [ -f "$NTTVIEW_BUILD/nttview" ]; then
+    [ -s "$NTTVIEW_BUILD/NOTICE" ] || { echo "[x] No NOTICE in $NTTVIEW_BUILD: RECOIL's licence must travel with nttview; run scripts/build-nttview.sh" >&2; exit 1; }
+    # rules 9, 11 and 14 for a command-line tool: made here from this repo's scripts
+    "$REPO/scripts/build-nttview-tools.sh" "$NTTVIEW_BUILD" >/dev/null
+    mkdir -p "$ROOTFS/usr/bin" "$ROOTFS/usr/share/nttview/samples" "$ROOTFS/usr/share/doc/nttview" "$ROOTFS/opt/loveos/bin"
+    install -m 755 "$NTTVIEW_BUILD/nttview" "$NTTVIEW_BUILD/nttview-report" "$NTTVIEW_BUILD/nttview-demo" "$ROOTFS/usr/bin/"
+    install -m 644 "$NTTVIEW_BUILD/NOTICE" "$NTTVIEW_BUILD/NOTICE-font" "$NTTVIEW_BUILD/commands.txt" "$ROOTFS/usr/share/nttview/"
+    install -m 644 "$NTTVIEW_BUILD"/samples/* "$ROOTFS/usr/share/nttview/samples/"
+    ln -sfn /usr/bin/nttview-report "$ROOTFS/opt/loveos/bin/nttview-report"
+    ln -sfn /usr/bin/nttview-demo "$ROOTFS/opt/loveos/bin/nttview-demo"
+    NTV_SRC="$(cat "$NTTVIEW_BUILD/SOURCE" 2>/dev/null || echo "nttview (commit not recorded)")"
+    cat > "$ROOTFS/usr/share/doc/nttview/copyright" <<EOF
+/usr/bin/nttview is ansiapps' retro picture decoder (the nttview repository), built by scripts/build-nttview.sh of
+https://github.com/joashchee/r3i6nos from: $NTV_SRC
+Copyright 2026 ansiapps. All rights reserved.
+
+ansiapps gives everyone, free of charge, the right to use this program on the R36S handheld (with r3i6nos or any other system) and to pass it on,
+complete and unmodified, free of charge. This grant covers this R36S program only: the nttview source code stays proprietary to ansiapps, and no right
+to copy, change or sell it, or to use its code in another product, is given. Pictures you open with it stay yours and under their own terms.
+
+It is built on RECOIL, the Retro Computer Image Library (MIT), listed with its licence in /usr/share/nttview/NOTICE.
+EOF
+    chmod 644 "$ROOTFS/usr/share/doc/nttview/copyright"
+elif [ "${R3I6NOS_ALLOW_NO_NTTVIEW:-0}" = 1 ]; then
+    echo "[!] No nttview in $NTTVIEW_BUILD (R3I6NOS_ALLOW_NO_NTTVIEW=1): the image will have no retro picture decoder" >&2
+else
+    echo "[x] No nttview in $NTTVIEW_BUILD: run scripts/build-nttview.sh. The image carries /usr/bin/nttview; R3I6NOS_ALLOW_NO_NTTVIEW=1 builds without it for a test only." >&2
+    exit 1
+fi
+
 # Mount points and places the boot scripts write to.
 mkdir -p "$ROOTFS"/{roms,roms2,boot,opt/love,opt/native_apps,opt/launchers/native}
 

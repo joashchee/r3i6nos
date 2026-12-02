@@ -75,6 +75,11 @@ if [ "${R3I6NOS_ALLOW_NO_NTTPLAY:-0}" != 1 ]; then
     [ -s "$MNT/usr/share/nttplay/commands.txt" ] || fail "no /usr/share/nttplay/commands.txt: nttplay-report and nttplay-demo have nothing to run"
     [ -s "$MNT/usr/share/nttplay/NOTICE-font" ] || fail "no /usr/share/nttplay/NOTICE-font: the demo draws with ANSIapps Mono, its credit must travel"
 fi
+# nttview, the one decoder of retro pictures, is in the image like nttplay (ROADMAP section 45).
+if [ "${R3I6NOS_ALLOW_NO_NTTVIEW:-0}" != 1 ]; then
+    for f in usr/bin/nttview usr/bin/nttview-report usr/bin/nttview-demo; do [ -x "$MNT/$f" ] || fail "no /$f (R3I6NOS_ALLOW_NO_NTTVIEW=1 skips this for a test)"; done
+    for f in NOTICE NOTICE-font commands.txt samples/spectrum.scr; do [ -s "$MNT/usr/share/nttview/$f" ] || fail "no /usr/share/nttview/$f"; done
+fi
 # PortMaster is in the image for testing (docs/PORTMASTER.md): its package, its licence notice, and the libraries its GUI loads.
 if [ "${R3I6NOS_ALLOW_NO_PORTMASTER:-0}" != 1 ]; then
     [ -s "$MNT/opt/loveos/defaults/native_deb/PortMaster.deb" ] || fail "no PortMaster.deb in /opt/loveos/defaults/native_deb (R3I6NOS_ALLOW_NO_PORTMASTER=1 skips this for a test)"

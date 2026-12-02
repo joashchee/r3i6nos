@@ -11,6 +11,11 @@ ANSIapps Mono (theme/font/ansiapps-mono/, made by scripts/build_ansiapps_font.py
   same licence. The scripts that make the tables are MIT. It replaced R3i6nos Mono and the IBM VGA 8x16 font ("WebPlus IBM VGA 8x16" by VileR, CC BY-SA 4.0)
   on 2026-11-25; neither is in the repository's files any more.
 
+nttview (/usr/bin/nttview in the image, built by scripts/build-nttview.sh from ansiapps' private nttview repository)
+  ansiapps' program, proprietary source, free to use on the R36S and to pass on complete and unmodified (/usr/share/doc/nttview/copyright). It carries
+  RECOIL 7.0.0, the Retro Computer Image Library, copyright (c) 2009-2026 Piotr Fusik, MIT (/usr/share/nttview/NOTICE in the image; source and tarball
+  hash in nttview's third_party/RECOIL-VERSION). The sample pictures beside it are made by tools/nttview/make_samples.py (MIT).
+
 Test corpus (corpus/files, installed at /opt/loveos/test-files and copied to EASYROMS by flash-macos.sh)
   Made for r3i6nos on 2026-11-09 and 2026-11-11 by the maintainer's own apps (ansiapps): Neumetik's generators, writers and its tracker tests' hand-built
   songs, Composer, Painter and Animator; the rest (corpus/src, scripts/corpus_extra.py, scripts/corpus_formats.py) written for r3i6nos: pictures drawn

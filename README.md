@@ -151,7 +151,7 @@ love menu           # run the menu on a desktop (set R3I6NOS_ROMS to a test fold
 
 Layout and rules are in `CLAUDE.md`; what's next is in `ROADMAP.md`; what changed is in `CHANGELOG.md`; the design is in
 [the spec](docs/r36s_love_only_firmware_specification.md). The image carries only native `.deb` apps (Commander, the IO Checker, PortMaster) with the LÖVE 11.5 and 12.0 runtimes,
-`nttplay` (the one decoder of the ansiapps music formats) and a minimal `ffmpeg`; the other apps are separate repositories, built by `scripts/build-ports.sh`.
+`nttplay` (the one decoder of the ansiapps music formats), `nttview` (the retro picture decoder) and a minimal `ffmpeg`; the other apps are separate repositories, built by `scripts/build-ports.sh`.
 
 ## Disclaimer
 
