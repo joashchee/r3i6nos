@@ -112,8 +112,10 @@ to every app and third-party port the menu starts, not only to sound.
 
 **The unit's kernel (4.4.189):** its `Image`, as captured from the card, has the CPU bandwidth files (`cfs_quota_us`) but no
 `rt_runtime_us` cgroup file, so real-time group scheduling looks to be off and the limit should be all that was missing. That is read from
-the file, **not tried on the unit**: `r3i6nos-report`'s `system` section says `real-time priority: SCHED_FIFO 10 granted` or why not (run
-it from Settings > Device reports), and PlayFont's spike says "real-time thread". Whether it removes the clicks is not shown either.
+the file; for the report's own line, `r3i6nos-report`'s `system` section says `real-time priority: SCHED_FIFO 10 granted` or why not (run
+it from Settings > Device reports; not read yet).
+
+**On the unit (2026-12-03, PlayFont's spike 0.3.0):** `SCHED_FIFO` 10 was granted, with no late buffer or click at 128 or 256 frames.
 
 `tests/test_rtprio_docker.sh` runs the real `loveos-session` and `run_app.sh` as a login user in Debian 12 with the unit's limit: a native
 app's second thread and a program the menu runs get `SCHED_FIFO`, and are refused with a limit of 0. Docker sets the limit there, not

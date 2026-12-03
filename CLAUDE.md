@@ -17,6 +17,10 @@ left once nothing blocks it; what blocks it (a unit run, a decision, another
 item) is said beside the item, not folded into the rating. A new item is
 rated when it is written; rerate one when what is left changes size.
 
+**The ansiapps hub:** this app's entry is `~/Coding/ansiapps-apps/apps/r3i6nos.md`, written only by r3i6nos's sessions (run `./check.py r3i6nos`
+there). r3i6nos depends on neumetik (nttplay), nttview (nttview), ansiapps-mono-font (the font's tables) and musicue and the other ports in
+`scripts/ports.conf` (their builds); their state is read from their own entries, never copied here.
+
 ## Layout
 
 - `overlay/`: files copied onto the image's root filesystem as-is

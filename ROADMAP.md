@@ -142,8 +142,10 @@ document that has the detail. **Apps have run on a real R36S since 2026-11-09** 
   128 and 256 frames; `docs/SOUND.md`, "Real-time priority for sound threads"): `LimitRTPRIO=20` in `loveos.service`, inherited by the menu and every
   app it starts; `r3i6nos-report` says whether `SCHED_FIFO` is granted. Tested in Debian 12 under Docker through the real `loveos-session` and
   `run_app.sh` (`tests/test_rtprio_docker.sh`). **Untested on the unit.**
-  - [ ] [S] **On the unit** (blocked on the maintainer: a system package or a new card, then a restart): `r3i6nos-report` from Settings > Device
-    reports says granted; PlayFont's spike says "real-time thread"; whether the clicks at 128 and 256 frames go (PlayFont's roadmap 9.1).
+  - [x] **Granted on the unit, and the clicks are gone** (2026-12-03, PlayFont's spike 0.3.0, its ROADMAP, read 2026-12-03): `SCHED_FIFO` 10 granted on
+    the 4.4 kernel; no late buffer or click at 128 or 256 frames. Spike 0.3.0 also pinned the thread to a core, which changed nothing worth having.
+  - [ ] [S] **r3i6nos's own line on the unit** (blocked on the maintainer's next run): `r3i6nos-report` from Settings > Device reports says
+    `SCHED_FIFO 10 granted`.
 - [ ] [S] **A LÖVE 11.5 game and a 12.0 game** run and return to the menu.
 - [ ] [S] **A `.deb`** installs, launches and uninstalls by removal. Installs and launches: yes (KlamANSI, 2026-11-09). Uninstall by removal: not tried.
 - [ ] [M] **Fix** what hardware shows; record each unit tested in the README.
@@ -508,6 +510,13 @@ Design finished 2026-11-11; nothing built. Answers to its section 8 first (they 
 - [x] **A port with no line in `scripts/ports.conf` is invisible to both scripts:** Crunchy, Chordica and TinyNTT are in it; any port added later must be (CLAUDE.md rule 10). **Checked 2026-11-21: all nine ports are in it (KlamANSI, Neumetik, Composer, Painter, Animator, Crunchy, Chordica, TinyNTT, Hydrolik); the rule stays (rule 10).**
 - [x] **Hydrolik's line** (2026-11-16, maintainer: a new private repo, `~/Coding/hydrolik`, builds an R36S port to be released free with r3i6nos; **Hydrolik is only a frontend to nttplay**, section 27): `Hydrolik|hydrolik|deb|r36s/build/pkg/Hydrolik.deb|r36s/build-deb.sh` is in `scripts/ports.conf`, so `flash-macos.sh` and `build-ports.sh` see it. **Its `r36s/build-deb.sh` now exists** (same day): `Hydrolik.deb` (`r36s-hydrolik`, no nttplay in it) built under Docker, its smoke test (`--selftest` from the unpacked package) and `--clean-room` install through this repo's `deb_watcher.py`, with the image's nttplay at `/usr/bin`, passed, and `build-ports.sh --list` says fresh. **Untested on a unit.**
 - [x] **FM1-NTT's line** (2026-11-16, maintainer's request; repo `~/Coding/fm1ntt`, its `r36s/build-deb.sh` makes `build/pkg/FM1-NTT.deb`): `FM1-NTT|fm1ntt|deb|build/pkg/FM1-NTT.deb|r36s/build-deb.sh` is in `scripts/ports.conf`, so `build-ports.sh` and `flash-macos.sh` take it. `--list` shows its build **stale**: rebuild before the next flash (`scripts/build-ports.sh fm1-ntt`, Colima up). Not built here this session. **The GPL firmware pack is listed too** (`FM1-NTT Firmware Pack|FM1-NTT-Firmware-Pack|deb|build/pkg/FM1-NTT-firmware-pack.deb|./build-deb.sh`; fresh): a separate package, GPL firmware each with its complete source and licences, so rule 2 holds; its repo's own checks decide what goes in it.
+- [ ] [M] **One shared R36S build image, so no build downloads the Debian packages again** (asked 2026-12-03, TinyNTT's hub entry; r3i6nos owns it): the
+  image definitions here and one script that builds a missing one (tag by a hash of the definition). TinyNTT asks for a build image on
+  `rust:1.98-bookworm` (pkg-config, dpkg-dev, file, python3, libsdl2-dev; for the other ports also binutils, ca-certificates, xz-utils, nodejs, git; for
+  cross builds crossbuild-essential-arm64, libsdl2-dev:arm64, qemu-user-static) and a clean-install image on `debian:bookworm` with only libsdl2-2.0-0 and
+  python3 (apt inside builds times out). Then each app's own sessions move their build scripts; a build with no such script (CI, an older r3i6nos) still
+  installs the packages itself. Done when the hub entry says `delivered tinyntt`.
+- [ ] [S] **PlayFont's line in `scripts/ports.conf`** (blocked on PlayFont: its `PlayFont.deb` first).
 
 ## 26. R36S rules in this repo's own apps: what is left (audit 2026-11-12; CLAUDE.md rules 9 to 14)
 
@@ -533,8 +542,12 @@ The nine ports have the same section in their own `ROADMAP.md` (their last secti
   failed to compile `neumetik-synth` without it) and a fix in Neumetik's `r36s/package/notices.py` (it still read the IBM VGA licence; `SOURCE` says `+dirty`
   until that is committed there). Commander knows Monkey's Audio and plays it through nttplay; Info adds probe's title, artist, album, genre, date, copyright,
   length, channels, loop and message. Self-tested with a fake nttplay. **Not in an image yet, untested on a unit.** No `.ape` in the test corpus.
-  - [ ] [S] **Commit Neumetik's `notices.py` fix and push it** (blocked on the maintainer): until then r3i6nos's CI, which takes Neumetik's `nttplay-arm64` artifact,
-    cannot get this build from there. `Neumetik.deb`'s own `build-deb.sh` and `copyright` still name the old font.
+  - [x] **Neumetik's `notices.py` fix is committed** (Neumetik `3c7ddb0`, 2026-12-02, level with its `origin/main` on this Mac; its `r36s/package/copyright`
+    names ANSIapps Mono now; checked 2026-12-03).
+  - [ ] [S] **Rebuild nttplay from Neumetik 0.35.1 or later** (asked by Neumetik in the hub, 2026-12-03; 0.36.0, `790ec0f`, is current): the build here is
+    0.33.1, which has no HE-AAC high band. **Never 0.35.0** (parametric stereo was on; it stays off until legal review, and is not to be advertised; claim no
+    patent clearance for SBR, HE-AAC, AAC-LC or Opus, and no mml2vgm compatibility). 0.34.0 adds WavPack, 0.36.0 VGM files: check what Commander should now
+    send to nttplay, and `NOTICE`. Before the next image.
   - [ ] [M] **Seek on the Play tab** with `nttplay decode FILE -control` (one process across seeks; the Play tab has no seek for any sound yet).
   - [ ] [M] **Not done:** a MIDI that never ends is capped by nttplay at 4 hours; a fallback to ffmpeg for the formats nttplay lacks (there are none: ffmpeg does not read them either).
 - [x] **Where it ships: always in the image** (2026-11-13, maintainer's decision): `/usr/bin/nttplay`, like `ffmpeg-min`. `scripts/build-nttplay.sh` (Neumetik's own `r36s/build-nttplay.sh` in Docker, Debian 12 arm64, from the checkout beside this repo or `NEUMETIK_DIR`) builds a stripped 7.3 MB binary that links only libc, libm and libgcc_s, runs `--version`, a probe, a one-second looped decode (exactly 176,400 bytes) and the exit status for a missing file, and writes `build/nttplay/SOURCE` (the Neumetik commit); `scripts/configure_rootfs.sh` installs it under **the same R36S grant as the other ansiapps command-line ports** (Composer, Painter, Animator, and Neumetik's own package: free to use on the R36S and to pass on complete and unmodified, source stays proprietary) in `/usr/share/doc/nttplay/copyright` (the trim of `/usr/share/doc` keeps only that), with the third-party NOTICE Neumetik's `package/notices.py` writes (ported tracker code and its licences) in `/usr/share/nttplay/NOTICE` (no source is copied into this repo); it only warns when the binary is missing; `tests/test_configure_rootfs.sh` checks the install, the copyright note and the warning; **CI takes Neumetik's own build, with no secret:** the `r36s.yml` workflow of the Neumetik repository builds nttplay the way it builds `Neumetik.deb` (job `nttplay`: Debian 12 arm64, smoke-tested, artifact `nttplay-arm64` with `NOTICE` and `SOURCE`), and the `rootfs` job here fetches the newest one from its `main` with `gh` and the run's own `github.token` (step "Fetch nttplay"; no checkout of Neumetik), then smoke-tests it under qemu; locally `scripts/build-nttplay.sh` runs Neumetik's `r36s/build-nttplay.sh` and copies its three files to `build/nttplay/`. **Built here in Debian 12 arm64; no image has been built with it, and neither Neumetik's job nor the fetch has run on GitHub.** If the Neumetik repository is private, `github.token` cannot read its artifacts and the step only warns (the image then has no nttplay): a token would be needed then. Artifacts are kept 90 days and Neumetik's workflow runs only when `r36s/` changes, so an expired one also means none. The grant is Neumetik package's own wording ("this program" for "this package"); the maintainer has not reread it for the image.
@@ -871,7 +884,7 @@ Why: the font's drafts (section 43) are to be redrawn by the maintainer, and 677
   `tools/nttview/commands.txt` run in the build), `/usr/bin/nttview` with `nttview-report`, `nttview-demo` and samples (`tools/nttview/`), RECOIL's notice, the
   same R36S grant as nttplay; `configure_rootfs.sh` and `check_image.sh` fail without it. **Not in a flashed image, untested on a unit.**
 - [x] **The grant confirmed** (2026-12-02, the maintainer: nttview's licence follows nttplay's), as `/usr/share/doc/nttview/copyright` has it.
-- [ ] [S] **`NTTVIEW_TOKEN` in r3i6nos's GitHub secrets** (blocked on the maintainer): CI clones the private repository to build it; until then the image job fails.
+- [x] **`NTTVIEW_TOKEN` in r3i6nos's GitHub secrets** (added, said by the maintainer 2026-12-03): CI clones the private repository to build it. **No image job with it has been seen to pass.**
 - [ ] [M] **Commander opens retro pictures through it**: probe to identify, decode to PNG for the Picture tab (RECOIL's extensions, IFF, PICT, WPG, FLI/FLC, Palm
   icons); corpus files for it.
 - [ ] [S] **On the unit:** `nttview-report` and `nttview-demo` from Settings; the time of a large decode.
