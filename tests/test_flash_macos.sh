@@ -54,8 +54,8 @@ chmod +x "$BIN"/*
 export R3I6NOS_WAIT_S3=1
 # the ports' repos, faked: Neumetik and Composer built, NoCoGaMa built for both LÖVE versions (one with a stray older build), the rest not
 P="$T/ports"; export R3I6NOS_PORTS_ROOT="$P"
-mkdir -p "$P/neumetik/r36s/build/pkg" "$P/composer/r36s/build/pkg" "$P/klamansi/r36s" "$P/painter" "$P/nocogama/build/Love 11.5" "$P/nocogama/build/Love 12.0"
-printf 'deb' > "$P/neumetik/r36s/build/pkg/Neumetik.deb"; printf 'deb' > "$P/composer/r36s/build/pkg/compose.deb"
+mkdir -p "$P/neumetik/r36s/build/pkg" "$P/ansiapps-packages/js/composer/r36s/build/pkg" "$P/klamansi/r36s" "$P/ansiapps-packages/js/painter" "$P/nocogama/build/Love 11.5" "$P/nocogama/build/Love 12.0"
+printf 'deb' > "$P/neumetik/r36s/build/pkg/Neumetik.deb"; printf 'deb' > "$P/ansiapps-packages/js/composer/r36s/build/pkg/compose.deb"
 printf 'old' > "$P/nocogama/build/Love 11.5/NoCoGaMa-old.love"; touch -t 202601010000 "$P/nocogama/build/Love 11.5/NoCoGaMa-old.love"
 printf 'love' > "$P/nocogama/build/Love 11.5/NoCoGaMa-11.5.love"; printf 'love' > "$P/nocogama/build/Love 12.0/NoCoGaMa-12.0.love"
 run() { PATH="$BIN:$PATH" "$@"; }
