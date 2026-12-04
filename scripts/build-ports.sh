@@ -57,9 +57,9 @@ for entry in "${PORTS[@]}"; do
     IFS='|' read -r pname pdir pkind prel phow <<<"$entry"
     repo="$PORTS_ROOT/$pdir"
     if [ "$pkind" = deb ]; then
-        add_item "$pdir" "$pname" "$repo" "$phow" docker "$repo/$prel" "git:$repo;dir:$REPO/theme;dir:$REPO/tools/qjs-node"
+        add_item "${pdir##*/}" "$pname" "$repo" "$phow" docker "$repo/$prel" "git:$repo;dir:$REPO/theme;dir:$REPO/tools/qjs-node"
     else
-        add_item "$pdir" "$pname" "$repo" "$phow" docker "$repo/${prel//\{v\}/11.5};$repo/${prel//\{v\}/12.0}" "git:$repo"
+        add_item "${pdir##*/}" "$pname" "$repo" "$phow" docker "$repo/${prel//\{v\}/11.5};$repo/${prel//\{v\}/12.0}" "git:$repo"
     fi
 done
 

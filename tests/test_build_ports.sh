@@ -19,7 +19,7 @@ fake_deb() {  # <dir> <package> <mode: ok|fail|nothing>
     printf 'x\n' > "$T/$1/source.c"
     cat > "$T/$1/r36s/build-deb.sh" <<SH
 #!/bin/bash
-echo run >> "$T/runs.$1"
+echo run >> "$T/runs.${1##*/}"
 case "$3" in
     ok) mkdir -p r36s/build/pkg; echo package > "r36s/build/pkg/$2" ;;
     fail) echo "the compiler said no" >&2; exit 1 ;;
@@ -30,8 +30,8 @@ SH
 }
 fake_deb klamansi KlamANSI.deb ok
 fake_deb neumetik Neumetik.deb fail
-fake_deb composer compose.deb ok
-fake_deb painter sprites.deb nothing
+fake_deb ansiapps-packages/js/composer compose.deb ok
+fake_deb ansiapps-packages/js/painter sprites.deb nothing
 # a fake LÖVE port that only makes the 11.5 file at first
 mkdir -p "$T/nocogama/scripts"
 printf 'x\n' > "$T/nocogama/main.lua"

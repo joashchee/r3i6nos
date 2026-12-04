@@ -1,21 +1,21 @@
 #!/bin/bash
-# scripts/build-nttview.sh [/path/to/nttview]
+# scripts/build-nttview.sh [/path/to/ansiapps-packages/c/nttview]
 #
 # Makes build/nttview/ for the image (ROADMAP section 45): nttview (the one decoder of retro picture formats, over RECOIL) as a command-line tool, arm64,
-# Debian 12, with NOTICE (RECOIL's MIT licence and where it came from) and SOURCE (the nttview commit). The source is the nttview repository's own
-# (ansiapps' code, private, so never copied into this repo): the checkout beside this one, else the argument, else NTTVIEW_DIR. It is only read: the build
+# Debian 12, with NOTICE (RECOIL's MIT licence and where it came from) and SOURCE (the nttview commit). The source is ansiapps-packages' c/nttview
+# (ansiapps' code, private, so never copied into this repo): in the checkout beside this one, else the argument, else NTTVIEW_DIR. It is only read: the build
 # works on a copy inside a Debian 12 container, runs nttview's own contract tests there, and then every line of tools/nttview/commands.txt over the samples.
 # Needs only Docker. scripts/configure_rootfs.sh puts the binary at /usr/bin/nttview (CLAUDE.md rule 15: one installed copy, frontends run it).
 set -eu
 die() { echo "build-nttview: $*" >&2; exit 1; }
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-SRC_IN="${1:-${NTTVIEW_DIR:-$REPO/../nttview}}"
+SRC_IN="${1:-${NTTVIEW_DIR:-$REPO/../ansiapps-packages/c/nttview}}"
 [ -f "$SRC_IN/src/nttview.c" ] || die "no nttview checkout at $SRC_IN (pass its path, or set NTTVIEW_DIR)"
 SRC="$(cd "$SRC_IN" && pwd)"
 command -v docker >/dev/null || die "Docker is not installed (brew install colima docker, then colima start)"
 docker info >/dev/null 2>&1 || die "Docker is not running (colima start)"
 commit="$(git -C "$SRC" rev-parse --short HEAD 2>/dev/null || echo unknown)"
-[ -z "$(git -C "$SRC" status --porcelain 2>/dev/null)" ] || commit="$commit+dirty"
+[ -z "$(git -C "$SRC" status --porcelain -- . 2>/dev/null)" ] || commit="$commit+dirty"
 date="$(git -C "$SRC" log -1 --format=%cs 2>/dev/null || echo undated)"
 OUT="$REPO/build/nttview"
 mkdir -p "$OUT"
