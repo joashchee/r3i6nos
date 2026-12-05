@@ -1,7 +1,7 @@
 # r3i6nos
 
 A tiny operating system for the **R36S** handheld. It turns on, shows a simple menu, and plays
-**LÖVE games** and runs small **apps**. No emulators, nothing else to set up.
+**LÖVE games** and runs small **apps**. No console emulators, nothing else to set up.
 
 > **Early days.** r3i6nos has run on a real R36S since 2026-11-09: the menu, Wi-Fi, SSH, the screen mirror, the sound and battery pages and its apps have all been
 > tried on a unit, but plenty is still untested there, and there is **no ready-made download yet** (see [Step 2](#step-2--get-the-r3i6nos-image)).
@@ -22,7 +22,7 @@ A tiny operating system for the **R36S** handheld. It turns on, shows a simple m
   Apps keep their data on the data card when one is in, and offer to move it over.
 - **Free apps from the same maker** (music, drawing, a tracker, a player, a synth sandbox and more) are built on their own and added like any other `.deb`; some are still private,
   and none of them is in the image.
-- **No emulators, no telemetry, no accounts, and no network at boot.** It goes online only when you choose it.
+- **No console emulators, no telemetry, no accounts, and no network at boot.** It goes online only when you choose it.
 
 **The font:** every screen is drawn in **ANSIapps Mono**, the official font of ansiapps, here at 10 x 20 pixels with 5,099 characters (code page 437, box, block and Braille sets, accents, Greek, Cyrillic, music, gamepad buttons, key caps, icons, wide and tall versions of them, a portrait maker's parts and game glyphs).
 It is drawn clean-room and free to use under the SIL Open Font License 1.1: [what it is and how to use it](docs/ANSIAPPS-MONO-FONT.md).

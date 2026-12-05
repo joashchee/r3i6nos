@@ -2,6 +2,9 @@
 
 A minimal, dedicated firmware specification for RK3326-based R36S handhelds. This OS strips away legacy emulation platforms to run exclusively LÖVE framework games (v11.5 Stable & v12.0 Nightly) and native ARM64 Debian applications.
 
+**One exception (2026-12-05, the maintainer; `docs/DOS-APPS.md`):** a DOS runtime for DOS programs may be added as an optional package. It is not in the image,
+ships no games, ROMs or sound patches, and is no precedent for console or other emulators.
+
 ---
 
 ## 1. Scope & Target Hardware Validation

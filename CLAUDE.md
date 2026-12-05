@@ -2,7 +2,8 @@
 
 Dedicated firmware for the R36S handheld (Rockchip RK3326): it boots to a
 menu and runs only LÖVE games (11.5 stable, 12.0 nightly) and native
-ARM64 Debian apps. No emulators. The spec is
+ARM64 Debian apps. No emulators, with one exception (2026-12-05, the maintainer; `docs/DOS-APPS.md`, ROADMAP section 46): **a DOS runtime** for DOS
+programs, an optional package that is not in the image and ships no games, ROMs or sound patches. It opens no door to console or other emulators. The spec is
 **`docs/r36s_love_only_firmware_specification.md`**; read it before any
 architectural change. This file is the condensed operating rules only.
 
@@ -166,6 +167,11 @@ there). r3i6nos depends on ansiapps-packages (nttplay, nttview and the engines' 
    app (`--report` and the menu item) and from Settings > Device reports, writes its `progress` (`step`, `steps`, `doing`) from the first check and shows the bar over
    the whole run, including each pass of a multi-run report. Rec demo (rule 11) and the splash's load (rule 12) already do. A new app is not done until each wait
    it has shows a bar and its self-test checks that the report's progress reaches `step = steps`; say untested what has not run on the unit.
+
+19. **Every R36S port actively considers the hardware for speed** (the maintainer, 2026-12-05; the checklist and what is known are in **`docs/PERFORMANCE.md`**): **real-time priority** (sound and other deadline threads,
+   `docs/SOUND.md`), **more cores and threads**, the **CPU's own instructions** (build for the Cortex-A35, never `-march=native`), the **GPU** (OpenGL ES), the **video decoder and 2D engine**, the runtime (LuaJIT), memory,
+   storage and anything else the board has. Its README has a **Performance** section saying for each *used*, *not used* (why) or *to try* (a roadmap item), with the figures; measured per thread before and after where possible,
+   weighed against the battery (rule 14). A new port is not done until that section exists; say untested what has not run on the unit.
 
 ## Check before committing
 

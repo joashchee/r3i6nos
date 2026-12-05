@@ -889,3 +889,43 @@ Why: the font's drafts (section 43) are to be redrawn by the maintainer, and 677
   icons); corpus files for it.
 - [ ] [S] **On the unit:** `nttview-report` and `nttview-demo` from Settings; the time of a large decode.
 
+## 46. DOS runtime: DOS programs on the R36S (maintainer's request 2026-12-05, who gave the "no emulators" exception; `docs/DOS-APPS.md`)
+- [x] **Research and the policy exception** (2026-12-05): a DOS runtime is allowed as an optional package, not in the image, shipping no games or patches. Nothing run on a unit.
+- [x] **DOSBox Staging 0.81.2 builds on Debian 12 arm64 with the ARM64 recompiler** (2026-12-05, in Docker, no patches; measured in
+  `docs/DOS-APPS.md`: 0.75x to 4x stock by kind of work). Nothing packaged, nothing on a unit.
+- [x] **DOSBox Staging spike package** (2026-12-05; `scripts/build-dosbox-spike.sh`, `docs/DOS-APPS.md`): runs IO Checker for DOS four times
+  (one pair with and without real-time sound priority) and writes a report with per-thread CPU; the first unit run died with SIGILL (built
+  for the Mac's CPU), fixed; installed and run in a clean Debian 12 under a virtual display. Not run on a unit.
+- [x] **Run the spike on a unit** (2026-12-05; `docs/DOS-APPS.md`): it draws and plays; at 20000 cycles about half speed (8000 to 10600
+  sustained), one core full; flat-out runs did not finish; real-time priority granted, no measurable difference.
+- [x] **A second spike run at a fixed 8000 and 10000 cycles** (2026-12-05): neither keeps real time (53 to 78%); most of the cost does not
+  depend on cycles (`docs/DOS-APPS.md`). Real-time sound priority: fewer or equal underruns, no speed change.
+- [x] **Find the fixed cost** (2026-12-05, third spike on the unit; `docs/DOS-APPS.md`): drawing 640x480 or text is about two thirds of a
+  core even when still, 18 FM channels a third, 32 UltraSound voices a tenth.
+- [x] **Decided: the runtime is for ansiapps' DOS apps** (2026-12-05, the maintainer); other compatibility only goes for a big gain. Profiled:
+  palette conversion and line comparing for the screen, Nuked OPL3 for FM (`docs/DOS-APPS.md`, "the speed plan").
+- [x] **Convert only changed lines** (2026-12-06, `tools/dosbox-spike/patches/`): exact in Docker (0 differences); small gain on the Mac.
+- [x] **A lighter OPL emulator** (2026-12-06, DBOPL behind `r3_fast_opl`, Nuked kept): same pitch and loudness; FM's cost nearly gone in Docker.
+- [x] **Measure both on the unit** (2026-12-06): the lighter FM saves about 250 ms of a core with 18 channels; the line cache gives 8% on a
+  still screen and seems to slow IO Checker's busier screens: not to be turned on as built.
+- [ ] [S] **Judge the lighter FM by ear** (blocked on: the maintainer).
+- [x] **Run the timing spike on the unit** (2026-12-06): uploading the whole picture every frame is over half of a still 640x480 screen and
+  nearly half of IO Checker's time.
+- [ ] [M] **Upload only changed rows, nothing when none changed** (a published patch; then a spike on the unit).
+- [ ] [M] **Link-time and profile-guided optimisation.**
+- [ ] [L] **If still short: palette lookup on the GPU** for 256-colour VESA modes.
+- [ ] [L] **If still short: FM and drawing on other cores.**
+- [ ] [S] **For comparison, if the unit run calls for it: a package of Debian's DOSBox 0.74-3 over the SDL2 shim**: push to a unit, run IO Checker for DOS "Run every benchmark", keep `IOCHECK.TXT` (the run is blocked on a unit and the maintainer).
+- [ ] [M] **The DOSBox Staging package**: a build script pinned and hash-checked (the `iir` subproject too) like `tools/ffmpeg-min`, with its GPL
+  notice and source, and CI; then on a unit beside the stock spike (does it draw on KMSDRM; cycles, memory).
+- [ ] [S] **Launcher and menu:** a `DOS/` folder on a card, `run_app.sh` type `dos`, a generated `dosbox.conf` (640x480, no scaler, UltraSound on).
+- [ ] [S] **Pad to keys** (D-pad and buttons: arrows, Enter, Esc, F10, Ctrl+Q) and leaving through `r3i6nos-portquit`.
+- [ ] [M] **A stick as the mouse** (DOSBox has none: a published patch, or `/dev/uinput`, not known to work without root).
+- [ ] [M] **Report section, sample program and tests**, with the idle and working battery draw (blocked for figures on a unit).
+
+## 47. Performance: every port looks at the hardware (CLAUDE.md rule 19, maintainer's request 2026-12-05; `docs/PERFORMANCE.md`)
+- [x] **The rule and its checklist** (2026-12-05).
+- [ ] [M] **This repo's apps against it** (the menu, Commander, the IO Checker, the Font Editor, the DOS runtime when it exists): a Performance section each, and roadmap items for what is worth trying.
+- [x] **Tell the other ports** (2026-12-05): the rule is in the maintainer's global instructions, which every project's sessions read; each port's own
+  sessions write its section.
+

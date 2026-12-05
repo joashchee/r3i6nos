@@ -1,0 +1,337 @@
+diff --git a/src/dosbox.cpp b/src/dosbox.cpp
+index ac2dac5..76b39b4 100644
+--- a/src/dosbox.cpp
++++ b/src/dosbox.cpp
+@@ -19,6 +19,7 @@
+  *  51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+  */
+ 
++#include "hardware/r3_linecache.h"
+ #include "dosbox.h"
+ 
+ #include <chrono>
+@@ -401,6 +402,7 @@ static void DOSBOX_RealInit(Section* sec)
+ 	MAPPER_AddHandler(DOSBOX_UnlockSpeed, SDL_SCANCODE_F12, MMOD2, "speedlock", "Speedlock");
+ 
+ 	DOSBOX_SetMachineTypeFromConfig(section);
++	r3_linecache_enabled = section->Get_bool("r3_linecache");
+ 
+ 	// Set the user's prefered MCB fault handling strategy
+ 	DOS_SetMcbFaultStrategy(section->Get_string("mcb_fault_strategy").c_str());
+@@ -592,6 +594,9 @@ void DOSBOX_Init()
+ 	pbool = secprop->Add_bool("vga_8dot_font", only_at_start, false);
+ 	pbool->Set_help("Use 8-pixel-wide fonts on VGA adapters (disabled by default).");
+ 
++	pbool = secprop->Add_bool("r3_linecache", only_at_start, false);
++	pbool->Set_help("r3i6nos: turn only changed lines into 32-bit colour (disabled by default).");
++
+ 	pbool = secprop->Add_bool("vga_render_per_scanline", only_at_start, true);
+ 	pbool->Set_help(
+ 	        "Emulate accurate per-scanline VGA rendering (enabled by default).\n"
+@@ -846,6 +851,9 @@ void DOSBOX_Init()
+ 	pstring = secprop->Add_string("oplemu", deprecated, "");
+ 	pstring->Set_help("Only 'nuked' OPL emulation is supported now.");
+ 
++	pbool = secprop->Add_bool("r3_fast_opl", when_idle, false);
++	pbool->Set_help("r3i6nos: classic DOSBox's lighter OPL emulator instead of Nuked (disabled by default).");
++
+ 	pstring = secprop->Add_string("sb_filter", when_idle, "modern");
+ 	pstring->Set_help(
+ 	        "Type of filter to emulate for the Sound Blaster digital sound output:\n"
+diff --git a/src/gui/render.cpp b/src/gui/render.cpp
+index 16e1ea6..ef10be7 100644
+--- a/src/gui/render.cpp
++++ b/src/gui/render.cpp
+@@ -17,6 +17,8 @@
+  *  51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+  */
+ 
++#include <cstring>
++#include "../hardware/r3_linecache.h"
+ #include "dosbox.h"
+ 
+ #include <cassert>
+@@ -139,7 +141,10 @@ static void start_line_handler(const void* s)
+ 	if (s) {
+ 		auto src = static_cast<const uintptr_t*>(s);
+ 		auto cache = reinterpret_cast<uintptr_t*>(render.scale.cacheRead);
+-		for (Bits x = render.src_start; x > 0;) {
++		// r3i6nos: an unchanged line is found by the C library's comparison, many bytes at a time
++		const bool r3_same = r3_linecache_enabled &&
++		        std::memcmp(src, cache, render.src_start * sizeof(uintptr_t)) == 0;
++		for (Bits x = r3_same ? 0 : render.src_start; x > 0;) {
+ 			const auto src_ptr = reinterpret_cast<const uint8_t*>(src);
+ 			const auto src_val = read_unaligned_size_t(src_ptr);
+ 			if (GCC_UNLIKELY(src_val != cache[0])) {
+diff --git a/src/hardware/opl.cpp b/src/hardware/opl.cpp
+index fbbb88a..0a9dc55 100644
+--- a/src/hardware/opl.cpp
++++ b/src/hardware/opl.cpp
+@@ -17,6 +17,9 @@
+  */
+ 
+ #include "opl.h"
++#include "r3_fastopl.h"
++
++static bool r3_fast = false; // r3i6nos: [sblaster] r3_fast_opl
+ 
+ #include <cmath>
+ #include <cstdlib>
+@@ -475,6 +478,10 @@ void OPL::Init(const uint16_t sample_rate)
+ {
+ 	newm = 0;
+ 	OPL3_Reset(&oplchip, sample_rate);
++	if (r3_fast) {
++		r3_fastopl_init(sample_rate);
++		LOG_MSG("OPL: r3i6nos lighter emulator (DBOPL)");
++	}
+ 
+ 	ms_per_frame = millis_in_second / sample_rate;
+ 
+@@ -497,7 +504,11 @@ void OPL::Init(const uint16_t sample_rate)
+ 
+ void OPL::WriteReg(const io_port_t selected_reg, const uint8_t val)
+ {
+-	OPL3_WriteRegBuffered(&oplchip, selected_reg, val);
++	if (r3_fast) {
++		r3_fastopl_write(selected_reg, val);
++	} else {
++		OPL3_WriteRegBuffered(&oplchip, selected_reg, val);
++	}
+ 	if (selected_reg == 0x105)
+ 		newm = selected_reg & 0x01;
+ }
+@@ -514,7 +525,11 @@ io_port_t OPL::WriteAddr(const io_port_t port, const uint8_t val)
+ AudioFrame OPL::RenderFrame()
+ {
+ 	static int16_t buf[2] = {};
+-	OPL3_GenerateStream(&oplchip, buf, 1);
++	if (r3_fast) {
++		r3_fastopl_frame(buf);
++	} else {
++		OPL3_GenerateStream(&oplchip, buf, 1);
++	}
+ 
+ 	AudioFrame frame = {};
+ 	if (adlib_gold) {
+@@ -536,6 +551,24 @@ void OPL::RenderUpToNow()
+ 		last_rendered_ms = now;
+ 		return;
+ 	}
++	if (r3_fast && !adlib_gold) {
++		while (last_rendered_ms < now) {
++			int16_t block[2 * 256];
++			uint32_t count = 0;
++			while (last_rendered_ms < now && count < 256) {
++				last_rendered_ms += ms_per_frame;
++				++count;
++			}
++			r3_fastopl_frames(block, count);
++			for (uint32_t i = 0; i < count; ++i) {
++				AudioFrame frame = {};
++				frame.left       = block[2 * i];
++				frame.right      = block[2 * i + 1];
++				fifo.emplace(frame);
++			}
++		}
++		return;
++	}
+ 	// Keep rendering until we're current
+ 	while (last_rendered_ms < now) {
+ 		last_rendered_ms += ms_per_frame;
+@@ -558,6 +591,17 @@ void OPL::AudioCallback(const uint16_t requested_frames)
+ 		fifo.pop();
+ 		--frames_remaining;
+ 	}
++	while (r3_fast && !adlib_gold && frames_remaining) {
++		int16_t block[2 * 256];
++		float samples[2 * 256];
++		const auto count = static_cast<uint16_t>(frames_remaining < 256 ? frames_remaining : 256);
++		r3_fastopl_frames(block, count);
++		for (int i = 0; i < 2 * count; ++i) {
++			samples[i] = block[i];
++		}
++		channel->AddSamples_sfloat(count, samples);
++		frames_remaining = static_cast<uint16_t>(frames_remaining - count);
++	}
+ 	// If the queue's run dry, render the remainder and sync-up our time datum
+ 	while (frames_remaining) {
+ 		const auto frame = RenderFrame();
+@@ -887,6 +931,7 @@ OPL::OPL(Section *configuration, const OplMode oplmode)
+ 	const auto base = static_cast<uint16_t>(section->Get_hex("sbbase"));
+ 
+ 	ctrl.mixer = section->Get_bool("sbmixer");
++	r3_fast    = section->Get_bool("r3_fast_opl");
+ 
+ 	std::set channel_features = {ChannelFeature::Sleep,
+ 	                             ChannelFeature::FadeOut,
+diff --git a/src/hardware/r3_linecache.h b/src/hardware/r3_linecache.h
+new file mode 100644
+index 0000000..2ba29d8
+--- /dev/null
++++ b/src/hardware/r3_linecache.h
+@@ -0,0 +1,5 @@
++// r3i6nos: [dosbox] r3_linecache - do not redo work for lines that did not change (GPL-2.0-or-later)
++#pragma once
++#include <cstdint>
++inline bool r3_linecache_enabled        = false;
++inline uint32_t r3_palette_generation   = 1;
+diff --git a/src/hardware/vga_dac.cpp b/src/hardware/vga_dac.cpp
+index 395b668..af3b694 100644
+--- a/src/hardware/vga_dac.cpp
++++ b/src/hardware/vga_dac.cpp
+@@ -19,6 +19,8 @@
+  *  51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+  */
+ 
++#include <cstring>
++#include "r3_linecache.h"
+ #include "dosbox.h"
+ 
+ #include <cassert>
+@@ -176,7 +178,11 @@ static void vga_dac_send_color(const uint8_t palette_idx, const uint8_t color_id
+ 	const auto b8 = rgb6_to_8_lut(rgb666.blue);
+ 
+ 	// Map the source color into palette's requested index
++	const auto r3_before = vga.dac.palette_map[palette_idx];
+ 	vga.dac.palette_map[palette_idx].Set(b8, g8, r8);
++	if (std::memcmp(&r3_before, &vga.dac.palette_map[palette_idx], sizeof(r3_before)) != 0) {
++		++r3_palette_generation; // r3i6nos: cached lines are stale
++	}
+ 
+ 	ReelMagic_RENDER_SetPalette(palette_idx, r8, g8, b8);
+ }
+diff --git a/src/hardware/vga_draw.cpp b/src/hardware/vga_draw.cpp
+index 8e62868..25e4124 100644
+--- a/src/hardware/vga_draw.cpp
++++ b/src/hardware/vga_draw.cpp
+@@ -19,6 +19,11 @@
+  *  51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+  */
+ 
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <vector>
++#include "r3_linecache.h"
+ #include "dosbox.h"
+ 
+ #include <algorithm>
+@@ -405,6 +410,87 @@ static uint8_t* draw_unwrapped_line_from_dac_palette(Bitu vidstart,
+ 	return TempLine;
+ }
+ 
++// r3i6nos: a line's 32-bit pixels depend only on its 8-bit pixels and the palette, so keep both for each output line and convert a
++// line again only when one of them changed. R3I6NOS_LINECACHE_VERIFY=1 converts every hit anyway and counts differences.
++namespace {
++struct R3Line {
++	std::vector<uint8_t> indices  = {};
++	std::vector<uint32_t> pixels  = {};
++	uint32_t generation           = 0;
++	uint32_t seen                 = 0;
++};
++struct R3Cache {
++	std::vector<R3Line> lines = std::vector<R3Line>(2048);
++	uint64_t hits = 0, converted = 0, differences = 0;
++	const bool verify = std::getenv("R3I6NOS_LINECACHE_VERIFY") != nullptr;
++	~R3Cache()
++	{
++		if (verify) {
++			std::fprintf(stderr, "r3 linecache: %llu hits, %llu converted, %llu differences\n",
++			             static_cast<unsigned long long>(hits),
++			             static_cast<unsigned long long>(converted),
++			             static_cast<unsigned long long>(differences));
++		}
++	}
++} r3_cache;
++} // namespace
++
++using R3Convert = uint8_t* (*)(Bitu vidstart, Bitu line);
++
++static uint8_t* r3_cached_line(Bitu vidstart, Bitu line, const R3Convert convert)
++{
++	const auto count  = static_cast<size_t>(vga.draw.line_length / sizeof(uint32_t));
++	const auto offset = static_cast<size_t>(vidstart & vga.draw.linear_mask);
++	const auto slot   = static_cast<size_t>(vga.draw.lines_done);
++	// a line that wraps around the video memory is left to the original code
++	if (slot >= r3_cache.lines.size() || count == 0 ||
++	    ((vga.draw.line_length + offset) & ~static_cast<size_t>(vga.draw.linear_mask))) {
++		return convert(vidstart, line);
++	}
++	const uint8_t* source = vga.draw.linear_base + offset;
++	auto& kept            = r3_cache.lines[slot];
++	if (kept.seen != r3_palette_generation) {
++		// the palette just changed: a palette that keeps changing must cost nothing extra, so keep the line from the next frame
++		kept.seen       = r3_palette_generation;
++		kept.generation = 0;
++		++r3_cache.converted;
++		return convert(vidstart, line);
++	}
++	if (kept.generation == r3_palette_generation && kept.indices.size() == count &&
++	    std::memcmp(kept.indices.data(), source, count) == 0) {
++		++r3_cache.hits;
++		if (r3_cache.verify &&
++		    std::memcmp(convert(vidstart, line), kept.pixels.data(), count * sizeof(uint32_t)) != 0) {
++			++r3_cache.differences;
++		}
++		return reinterpret_cast<uint8_t*>(kept.pixels.data());
++	}
++	++r3_cache.converted;
++	const auto made = convert(vidstart, line);
++	kept.indices.assign(source, source + count);
++	kept.pixels.resize(count + 16);
++	std::memcpy(kept.pixels.data(), made, count * sizeof(uint32_t));
++	kept.generation = r3_palette_generation;
++	return reinterpret_cast<uint8_t*>(kept.pixels.data());
++}
++
++static uint8_t* draw_linear_line_from_dac_palette(Bitu vidstart, Bitu /*line*/);
++
++static uint8_t* r3_draw_unwrapped_cached(Bitu vidstart, Bitu line)
++{
++	return r3_cached_line(vidstart, line, [](Bitu v, Bitu) {
++		return draw_unwrapped_line_from_dac_palette(v);
++	});
++}
++
++static uint8_t* r3_draw_linear_cached(Bitu vidstart, Bitu line)
++{
++	if (vga.seq.clocking_mode.is_screen_disabled) {
++		return draw_linear_line_from_dac_palette(vidstart, line);
++	}
++	return r3_cached_line(vidstart, line, draw_linear_line_from_dac_palette);
++}
++
+ static uint8_t* draw_linear_line_from_dac_palette(Bitu vidstart, Bitu /*line*/)
+ {
+ 	const auto offset                 = vidstart & vga.draw.linear_mask;
+@@ -1433,7 +1519,8 @@ PixelFormat VGA_ActivateHardwareCursor()
+ 		//
+ 		VGA_DrawLine = use_hw_cursor
+ 		                     ? draw_unwrapped_line_from_dac_palette_with_hwcursor
+-		                     : draw_unwrapped_line_from_dac_palette;
++		                     : (r3_linecache_enabled ? r3_draw_unwrapped_cached
++		                                             : draw_unwrapped_line_from_dac_palette);
+ 		break;
+ 	}
+ 	return pixel_format;
+@@ -2240,7 +2327,8 @@ ImageInfo setup_drawing()
+ 			// of 18-bit palettized LUT routine to non-mixed output.
+ 			pixel_format = PixelFormat::BGRX32_ByteArray;
+ 
+-			VGA_DrawLine = draw_linear_line_from_dac_palette;
++			VGA_DrawLine = r3_linecache_enabled ? r3_draw_linear_cached
++			                                    : draw_linear_line_from_dac_palette;
+ 		} else {
+ 			VGA_DrawLine = VGA_Draw_Linear_Line;
+ 		}
+@@ -2340,7 +2428,8 @@ ImageInfo setup_drawing()
+ 		if (IS_VGA_ARCH) {
+ 			pixel_format = PixelFormat::BGRX32_ByteArray;
+ 
+-			VGA_DrawLine = draw_linear_line_from_dac_palette;
++			VGA_DrawLine = r3_linecache_enabled ? r3_draw_linear_cached
++			                                    : draw_linear_line_from_dac_palette;
+ 		} else {
+ 			VGA_DrawLine = VGA_Draw_Linear_Line;
+ 		}
