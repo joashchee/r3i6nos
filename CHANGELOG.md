@@ -5,6 +5,12 @@ whenever a change lands, dated the day it was made.
 
 ## Unreleased
 
+- **Fixed: Select+Start might not leave a port or game runtime** (2026-12-06; `r3i6nos-portquit`): the pad's button list was misread when the kernel printed a word of it short. Not yet run on a unit.
+- **DOSBox Staging against DOSBox-X on the R36S** (2026-12-06; `docs/DOS-APPS.md`): Staging used less CPU in every probe and stays; long file names pass on the unit; DOSBox-X hung the unit at an 800x600 mode.
+- **The DOSBox sound probes play a chord** (2026-12-06, the maintainer: unrelated pitches sounded like noise): every UltraSound voice and FM channel is a harmonic of 110 Hz. In the next spike build.
+- **Long file names for DOS programs** (2026-12-06; `tools/dosbox-spike/patches/`, `[dos] r3_lfn`): DOSBox Staging answers INT 21h AH=71h for mounted folders, checked against DOSBox-X's answers. A spike compares the two emulators on a unit. Not yet run on one.
+- **The changed-rows upload on the R36S** (2026-12-06; `docs/DOS-APPS.md`): IO Checker for DOS keeps real time at 8000 cycles for the first time.
+- **DOSBox uploads only the rows that changed** (2026-12-06; `tools/dosbox-spike/patches/`): checked against the picture in Docker; not yet run on a unit.
 - **The DOSBox timing run on the R36S** (2026-12-06; `docs/DOS-APPS.md`): uploading the whole picture to the GPU every frame is the largest cost (381 of 765 ms a second on a still 640x480 screen).
 - **A timing DOSBox spike** (2026-12-06; `tools/dosbox-spike/patches/timing.patch`): the emulator reports where its main thread's time goes. Tested in Docker; not run on a unit.
 - **The two DOSBox changes on the R36S** (2026-12-06; `docs/DOS-APPS.md`): the lighter FM emulator saves about a quarter of a core with 18 channels; the line cache gains little and seems to cost on busy screens.

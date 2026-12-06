@@ -1,5 +1,4 @@
-"""tools/dosbox-spike/dosbox-spike with a stand-in emulator: the passes, the video fallback, the report, a hang."""
-import importlib.machinery
+"""tools/dosbox-spike with stand-in emulators: the comparison, the video fallback, the report, a hang; probe.py and lfntest.py."""
 import os
 import subprocess
 import sys
@@ -7,112 +6,110 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SPIKE = Path(__file__).resolve().parent.parent / "tools" / "dosbox-spike" / "dosbox-spike"
+TOOL = Path(__file__).resolve().parent.parent / "tools" / "dosbox-spike"
+SPIKE = TOOL / "dosbox-spike"
+RECORD = Path(__file__).resolve().parent / "fixtures" / "lfntest-dosbox-x.bin"      # what DOSBox-X 2026.10.01 answered, lfn on
+sys.path.insert(0, str(TOOL))
+sys.dont_write_bytecode = True
+import lfntest   # noqa: E402
+import probe     # noqa: E402
 
 FAKE = """#!/usr/bin/env python3
-import pathlib, re, sys, time
+import pathlib, re, shutil, sys, time
 conf = pathlib.Path(sys.argv[2]).read_text()
-if "PROBE.COM" in conf:
-    c = pathlib.Path(re.search(r'mount c "(.*)"', conf).group(1))
-    assert (c / "PROBE.COM").read_bytes()[:1] in (b"\\xbb", b"\\xb8")
-    import os, signal
-    n = [0]
-    def dump(*_):
-        n[0] += 1
-        print("r3time snapshot"); print("r3time events %d %d" % (n[0] * 900000000, n[0] * 100)); print("r3time line %d %d" % (n[0] * 600000000, n[0] * 70))
-        print("r3time convert %d %d" % (n[0] * 100000000, n[0] * 70)); print("r3time end", flush=True)
-    if os.environ.get("R3I6NOS_TIMING"):
-        signal.signal(signal.SIGUSR1, dump)
-    def wait(s):
-        end = time.time() + s
-        while time.time() < end: time.sleep(0.02)
-    wait(0.3); (c / "BEGIN.TMP").write_text(""); wait(1.0); (c / "END.TMP").write_text(""); wait(0.5)
-    sys.exit(0)
-if "opengles2" in conf and {fail_gles}:
-    print("ABORT: SDL: Could not initialize video: no OpenGL"); sys.exit(1)
+x = "-nomenu" in sys.argv
+if x and "fullscreen = false" in conf and {fail_window}:
+    print("LOG: crash"); sys.exit(11)
 if {hang}:
     time.sleep(60)
 c = pathlib.Path(re.search(r'mount c "(.*)"', conf).group(1))
-time.sleep(1.2)
-(c / "IOCHECK.TXT").write_text("Processor, integer   36 million loops a second\\nMixing in software   505 voices at 22 kHz\\nnoise\\nUltraSound 14   14 14 44100 14/14 100% 70 kept up\\nFM 9   9 9 0 0/0  53% 37 too slow\\n")
-print("ALSA lib pcm.c:(snd_pcm_recover) underrun occurred")
+if "PROBE.COM" in conf:
+    time.sleep(0.2); (c / "BEGIN.TMP").write_text(""); time.sleep(0.4); (c / "END.TMP").write_text(""); time.sleep(0.2)
+elif "LFNTEST.COM" in conf:
+    shutil.copy({record!r}, c / "R.BIN")
+    (c / "Left Behind Folder").mkdir(); (c / "Left Behind Folder" / "Kept Long Name.text").write_text("")
+else:
+    time.sleep(1.2)
+    (c / "IOCHECK.TXT").write_text("Mixing in software   505 voices at 22 kHz\\nnoise\\nUltraSound 14   14 14 44100 14/14 100% 70 kept up\\nFM 9   9 9 0 0/0  53% 37 too slow\\n")
 """
 
 
 class Spike(unittest.TestCase):
-    def run_spike(self, fail_gles=False, hang=False, **env):
+    def run_spike(self, fail_window=False, hang=False, **env):
         tmp = Path(tempfile.mkdtemp())
         box = tmp / "box"
-        box.write_text(FAKE.format(fail_gles=fail_gles, hang=hang))
+        box.write_text(FAKE.format(fail_window=fail_window, hang=hang, record=str(RECORD)))
         box.chmod(0o755)
         (tmp / "IOCHECK").mkdir()
         (tmp / "IOCHECK" / "IOCHECK.EXE").write_bytes(b"MZ")
-        full = dict(os.environ, R3I6NOS_DOSSPIKE_BOX=str(box), R3I6NOS_DOSSPIKE_IOCHECK=str(tmp / "IOCHECK"),
-                    R3I6NOS_DOSSPIKE_OUT=str(tmp / "out"), R3I6NOS_PORTQUIT=str(tmp / "none"), R3I6NOS_DOSSPIKE_TICKS="70", **env)
-        done = subprocess.run([sys.executable, str(SPIKE)], env=full, capture_output=True, text=True, timeout=120)
+        full = dict(os.environ, R3I6NOS_DOSSPIKE_BOX=str(box), R3I6NOS_DOSSPIKE_XBOX=str(box), R3I6NOS_DOSSPIKE_IOCHECK=str(tmp / "IOCHECK"),
+                    R3I6NOS_DOSSPIKE_OUT=str(tmp / "out"), R3I6NOS_PORTQUIT=str(tmp / "none"), R3I6NOS_DOSSPIKE_TICKS="28", **env)
+        done = subprocess.run([sys.executable, str(SPIKE)], env=full, capture_output=True, text=True, timeout=200)
         return done, (tmp / "out" / "r36s-report.txt").read_text(), tmp / "out"
 
-    def test_the_default_run_times_the_probes_and_io_checker(self):
+    def test_both_emulators_long_names_and_io_checker(self):
         done, text, out = self.run_spike()
         self.assertEqual(done.returncode, 0, done.stderr + text)
-        self.assertEqual(text.count("INFO probe "), 10, text)
-        self.assertEqual(text.count(" screen: "), 9, text)                     # every probe but the untimed one
-        self.assertIn("INFO time 640-still screen: 600 ms per DOS second in 70 line events: convert 100", text)
-        self.assertNotIn("time 640-still-untimed", text)
+        self.assertEqual(text.count("INFO probe "), 14, text)
+        self.assertEqual(text.count("INFO compare "), 9, text)                       # seven probes, two cycle settings
+        self.assertIn("PASS long file names: all 45 calls", text)
         conf = lambda n: next(out.glob(f"run-*/{n}/dosbox.conf")).read_text()
+        self.assertIn("r3_partial_upload = true", conf("640-still"))
         self.assertIn("r3_fast_opl = true", conf("640-still"))
-        self.assertNotIn("r3_linecache", conf("640-still"))
-        self.assertIn("r3_linecache = true", conf("640-still-cache"))
-        self.assertIn("vga_render_per_scanline = false", conf("640-still-4parts"))
-        self.assertIn("dos_rate = 35", conf("640-still-35hz"))
-        self.assertIn("[mixer]\nnosound = true", conf("640-still-nosound"))
-        self.assertTrue(list(out.glob("run-*/IOCHECK-timed-8000.TXT")))
-        self.assertIn("INFO iocheck: Mixing in software 505 voices at 22 kHz", text)
-        self.assertNotIn("noise", text)
+        self.assertIn("r3_lfn = false", conf("640-still"))
+        self.assertIn("r3_lfn = true", conf("lfn"))
+        self.assertIn("oplemu = fast", conf("x-640-still"))
+        self.assertIn("cycles = fixed 8000", conf("x-8000"))
+        for name in ("staging-8000", "x-8000", "staging-12000", "x-12000"):
+            self.assertTrue(list(out.glob(f"run-*/IOCHECK-{name}.TXT")), name)
         self.assertIn("INFO real time: FELL BEHIND: clock 53 to 100%, 37 to 70 frames a second over 2 sound loads", text)
-        self.assertIn("INFO sound underruns logged: 1", text)
+        self.assertNotIn("noise", text)
         self.assertEqual(text.splitlines()[-1], "end")
 
-    def test_falls_back_when_gles_gives_no_window(self):
-        done, text, _ = self.run_spike(fail_gles=True, R3I6NOS_DOSSPIKE_PASSES="timed-8000,second")
+    def test_another_way_to_a_window_is_tried_and_kept(self):
+        done, text, _ = self.run_spike(fail_window=True, R3I6NOS_DOSSPIKE_PASSES="x-640-still,x-13h-changing")
         self.assertEqual(done.returncode, 0, done.stderr + text)
-        self.assertIn("INFO video gles2: ", text)
-        self.assertIn("INFO video: software-nomouse", text)
-        self.assertEqual(text.count("video gles2-nomouse"), 1)
+        self.assertIn("INFO video x surface-gles2: no figures: exit 11", text)
+        self.assertIn("INFO video x: fullscreen", text)
+        self.assertEqual(text.count("INFO video x surface-software"), 1)             # the second probe starts with what worked
 
     def test_a_hang_is_ended_and_said(self):
-        done, text, _ = self.run_spike(hang=True, R3I6NOS_DOSSPIKE_TIMEOUT="2", R3I6NOS_DOSSPIKE_PASSES="timed-8000")
+        done, text, _ = self.run_spike(hang=True, R3I6NOS_DOSSPIKE_TIMEOUT="2", R3I6NOS_DOSSPIKE_PASSES="x-8000")
         self.assertEqual(done.returncode, 1)
         self.assertIn("FAIL finished: exit none: killed after the time limit", text)
         self.assertEqual(text.splitlines()[-1], "end")
 
-    def test_only_audio_threads_ask_for_real_time_and_a_refusal_is_kept(self):
-        spike = importlib.machinery.SourceFileLoader("spike", str(SPIKE)).load_module()
-        asked, done = [], {}
 
-        def setter(tid, *_):
-            asked.append(tid)
-            if tid == 3:
-                raise PermissionError(1, "Operation not permitted")
-
-        seen = {1: ("dosbox", 0), 2: ("SDLAudioP2", 0), 3: ("SDLAudioP3", 0)}
-        spike.audio_rt(seen, done, setter)
-        spike.audio_rt(seen, done, setter)                      # once each
-        self.assertEqual(asked, [2, 3])
-        self.assertIn("granted", done[2][1])
-        self.assertEqual(done[3], (False, "refused: Operation not permitted"))
-
-
+class Programs(unittest.TestCase):
     def test_probe_programs(self):
-        sys.path.insert(0, str(SPIKE.parent))
-        import probe
         quiet, loud = probe.probe(mode="text", changing=False), probe.probe(gus=True, fm=True, busy=True)
-        self.assertLess(len(quiet), 200)
+        self.assertLess(len(quiet), 220)
         self.assertGreater(len(loud), 3000)
         self.assertIn(b"BEGIN.TMP\0", quiet)
-        self.assertIn(b"\xf4", quiet)                            # halts
-        self.assertIn(b"\x03\x05\x31\xc2\x47", loud)             # works
+        self.assertIn(b"\xf4", quiet)                                              # halts
+        self.assertIn(b"\x03\x05\x31\xc2\x47", loud)                               # works
         self.assertAlmostEqual(probe.RATE, 70.0, places=1)
+
+    def test_the_sound_probes_play_harmonic_notes(self):
+        for hz in probe.NOTES:
+            self.assertEqual(hz % probe.FUNDAMENTAL, 0)
+            block, number = probe.fm_pitch(hz)
+            self.assertAlmostEqual(number * probe.OPL_RATE / (1 << (20 - block)) / hz, 1, delta=0.002)
+            self.assertAlmostEqual(probe.gus_pitch(hz) / 1024 * probe.GUS_RATE / probe.GUS_PERIOD / hz, 1, delta=0.002)
+
+    def test_the_long_name_record_of_dosbox_x_reads_as_right(self):
+        code, steps = lfntest.build()
+        self.assertIn(b"Long File Name Probe.text\0", code)
+        results = lfntest.parse(RECORD.read_bytes(), steps)
+        self.assertEqual(len(results), len(steps))
+        self.assertEqual(lfntest.check(results), [])
+
+    def test_a_wrong_answer_is_found(self):
+        _, steps = lfntest.build()
+        results = lfntest.parse(RECORD.read_bytes(), steps)
+        results["climb out"]["failed"] = False
+        self.assertIn("climb out: should have failed", lfntest.check(results))
+        self.assertTrue(lfntest.check(lfntest.parse(RECORD.read_bytes()[:100], steps)))
 
 
 if __name__ == "__main__":

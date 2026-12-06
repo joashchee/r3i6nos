@@ -1,0 +1,56 @@
+diff --git a/src/dos/dos.cpp b/src/dos/dos.cpp
+index 43a374d..4095d93 100644
+--- a/src/dos/dos.cpp
++++ b/src/dos/dos.cpp
+@@ -17,6 +17,7 @@
+  *  51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+  */
+ 
++#include "r3_lfn.h"
+ #include "dos_inc.h"
+ 
+ #include <cctype>
+@@ -1261,6 +1262,9 @@ static Bitu DOS_21Handler(void) {
+ 		break;
+ 
+ 	case 0x71:					/* Unknown probably 4dos detection */
++		if (r3_lfn_enabled && r3_lfn_call()) {
++			break; // r3i6nos: long file names
++		}
+ 		reg_ax=0x7100;
+ 		CALLBACK_SCF(true); //Check this! What needs this ? See default case
+ 		LOG(LOG_DOSMISC,LOG_NORMAL)("DOS:Windows long file name support call %2X",reg_al);
+@@ -1494,6 +1498,7 @@ public:
+ 		dos.internal_output=false;
+ 
+ 		const Section_prop* section = static_cast<Section_prop*>(configuration);
++		r3_lfn_enabled = section->Get_bool("r3_lfn");
+ 		std::string args = section->Get_string("ver");
+ 		std::string word = strip_word(args);
+ 		const auto new_version = DOS_ParseVersion(word.c_str(), args.c_str());
+diff --git a/src/dos/meson.build b/src/dos/meson.build
+index d48d725..437981f 100644
+--- a/src/dos/meson.build
++++ b/src/dos/meson.build
+@@ -3,6 +3,7 @@ libdos_sources = files(
+     'cdrom_image.cpp',
+     'cdrom_ioctl_linux.cpp',
+     'dos.cpp',
++    'r3_lfn.cpp',
+     'dos_classes.cpp',
+     'dos_devices.cpp',
+     'dos_execute.cpp',
+diff --git a/src/dosbox.cpp b/src/dosbox.cpp
+index e17ca2e..20bf4e5 100644
+--- a/src/dosbox.cpp
++++ b/src/dosbox.cpp
+@@ -1185,6 +1185,9 @@ void DOSBOX_Init()
+ 	pbool = secprop->Add_bool("umb", when_idle, true);
+ 	pbool->Set_help("Enable UMB support (enabled by default).");
+ 
++	pbool = secprop->Add_bool("r3_lfn", when_idle, false);
++	pbool->Set_help("r3i6nos: the long file name calls (INT 21h AH=71h) for mounted folders (disabled by default).");
++
+ 	pstring = secprop->Add_string("ver", when_idle, "5.0");
+ 	pstring->Set_help("Set DOS version (5.0 by default). Specify in major.minor format.\n"
+ 	                  "A single number is treated as the major version.\n"

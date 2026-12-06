@@ -26,6 +26,7 @@ GRACE = float(os.environ.get("R3I6NOS_PORTQUIT_GRACE", "2"))
 SELECT_INDEX, START_INDEX = 12, 13           # SDL's 0-based button numbers, measured on the unit
 BTN_JOYSTICK = 0x120
 EVENT = struct.Struct("llHHi")               # struct input_event on a 64-bit kernel
+WORD = 64                                    # bits in each word of a sysfs capability bitmap, on the same kernel
 EV_KEY = 1
 
 
@@ -57,8 +58,8 @@ def key_codes(sysname):
     except OSError:
         return []
     bits = 0
-    for w in words:                           # most significant word first
-        bits = (bits << (4 * len(w))) | int(w, 16)
+    for w in words:                           # most significant word first; a word is 64 bits, printed without leading zeros
+        bits = (bits << WORD) | int(w, 16)
     codes = [i for i in range(bits.bit_length()) if bits >> i & 1]
     return [c for c in codes if c >= BTN_JOYSTICK] + [c for c in codes if c < BTN_JOYSTICK]
 

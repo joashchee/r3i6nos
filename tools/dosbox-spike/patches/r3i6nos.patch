@@ -1,5 +1,5 @@
 diff --git a/src/dosbox.cpp b/src/dosbox.cpp
-index ac2dac5..76b39b4 100644
+index ac2dac5..e17ca2e 100644
 --- a/src/dosbox.cpp
 +++ b/src/dosbox.cpp
 @@ -19,6 +19,7 @@
@@ -10,25 +10,29 @@ index ac2dac5..76b39b4 100644
  #include "dosbox.h"
  
  #include <chrono>
-@@ -401,6 +402,7 @@ static void DOSBOX_RealInit(Section* sec)
+@@ -401,6 +402,8 @@ static void DOSBOX_RealInit(Section* sec)
  	MAPPER_AddHandler(DOSBOX_UnlockSpeed, SDL_SCANCODE_F12, MMOD2, "speedlock", "Speedlock");
  
  	DOSBOX_SetMachineTypeFromConfig(section);
 +	r3_linecache_enabled = section->Get_bool("r3_linecache");
++	r3_partial_upload    = section->Get_bool("r3_partial_upload");
  
  	// Set the user's prefered MCB fault handling strategy
  	DOS_SetMcbFaultStrategy(section->Get_string("mcb_fault_strategy").c_str());
-@@ -592,6 +594,9 @@ void DOSBOX_Init()
+@@ -592,6 +595,12 @@ void DOSBOX_Init()
  	pbool = secprop->Add_bool("vga_8dot_font", only_at_start, false);
  	pbool->Set_help("Use 8-pixel-wide fonts on VGA adapters (disabled by default).");
  
++	pbool = secprop->Add_bool("r3_partial_upload", only_at_start, false);
++	pbool->Set_help("r3i6nos: with output=texture, upload only the rows that changed (disabled by default).");
++
 +	pbool = secprop->Add_bool("r3_linecache", only_at_start, false);
 +	pbool->Set_help("r3i6nos: turn only changed lines into 32-bit colour (disabled by default).");
 +
  	pbool = secprop->Add_bool("vga_render_per_scanline", only_at_start, true);
  	pbool->Set_help(
  	        "Emulate accurate per-scanline VGA rendering (enabled by default).\n"
-@@ -846,6 +851,9 @@ void DOSBOX_Init()
+@@ -846,6 +855,9 @@ void DOSBOX_Init()
  	pstring = secprop->Add_string("oplemu", deprecated, "");
  	pstring->Set_help("Only 'nuked' OPL emulation is supported now.");
  
@@ -63,6 +67,135 @@ index 16e1ea6..ef10be7 100644
  			const auto src_ptr = reinterpret_cast<const uint8_t*>(src);
  			const auto src_val = read_unaligned_size_t(src_ptr);
  			if (GCC_UNLIKELY(src_val != cache[0])) {
+diff --git a/src/gui/sdlmain.cpp b/src/gui/sdlmain.cpp
+index b128e27..53fcef3 100644
+--- a/src/gui/sdlmain.cpp
++++ b/src/gui/sdlmain.cpp
+@@ -19,6 +19,12 @@
+  *  51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+  */
+ 
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <vector>
++#include "render_scalers.h"
++#include "../hardware/r3_linecache.h"
+ #include "dosbox.h"
+ 
+ #include <array>
+@@ -208,6 +214,7 @@ static void clean_up_sdl_resources();
+ static void handle_video_resize(int width, int height);
+ 
+ static void update_frame_texture([[maybe_unused]] const uint16_t* changedLines);
++static void r3_mark_texture_new();
+ static bool present_frame_texture();
+ #if C_OPENGL
+ static void update_frame_gl(const uint16_t *changedLines);
+@@ -1854,6 +1861,7 @@ uint8_t GFX_SetSize(const int render_width_px, const int render_height_px,
+ 		}
+ 
+ 		sdl.frame.update = update_frame_texture;
++		r3_mark_texture_new(); // r3i6nos
+ 		sdl.frame.present = present_frame_texture;
+ 
+ 		break; // RenderingBackend::Texture
+@@ -2536,8 +2544,95 @@ void GFX_EndUpdate(const uint16_t* changedLines)
+ 
+ // Texture update and presentation
+ // ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
++// r3i6nos: [dosbox] r3_partial_upload - send the graphics chip only the rows that changed. The renderer says which (the OpenGL
++// output already listens): counts of rows, unchanged and changed in turn; nothing at all when no row changed. A new texture, or a
++// frame that was given up after rows were written, gets the whole picture next time. R3I6NOS_UPLOAD_VERIFY=1 keeps a copy of what
++// was sent and counts the frames after which it differs from the picture.
++namespace {
++struct R3Upload {
++	bool stale                  = true;
++	std::vector<uint8_t> sent   = {};
++	uint64_t frames = 0, rows = 0, of = 0, differences = 0;
++	const bool verify = std::getenv("R3I6NOS_UPLOAD_VERIFY") != nullptr;
++	~R3Upload()
++	{
++		if (verify) {
++			std::fprintf(stderr, "r3 upload: %llu frames, %llu of %llu rows sent, %llu differences\n",
++			             static_cast<unsigned long long>(frames), static_cast<unsigned long long>(rows),
++			             static_cast<unsigned long long>(of), static_cast<unsigned long long>(differences));
++		}
++	}
++	void send(const int from, const int to)
++	{
++		const auto surface = sdl.texture.input_surface;
++		const auto start   = static_cast<const uint8_t*>(surface->pixels) + static_cast<size_t>(from) * surface->pitch;
++		const SDL_Rect area = {0, from, surface->w, to - from};
++		SDL_UpdateTexture(sdl.texture.texture, &area, start, surface->pitch);
++		rows += static_cast<uint64_t>(to - from);
++		if (verify) {
++			std::memcpy(sent.data() + static_cast<size_t>(from) * surface->pitch, start,
++			            static_cast<size_t>(to - from) * surface->pitch);
++		}
++	}
++} r3_upload_state;
++} // namespace
++
++static void r3_mark_texture_new()
++{
++	r3_upload_state.stale = true;
++}
++
++static void r3_upload_changed(const uint16_t* changedLines)
++{
++	auto& state        = r3_upload_state;
++	const auto surface = sdl.texture.input_surface;
++	if (!changedLines) {
++		// nothing changed, unless rows were written and the frame then given up
++		state.stale = state.stale || sdl.updating;
++		return;
++	}
++	const int height = surface->h;
++	if (state.verify) {
++		state.sent.resize(static_cast<size_t>(height) * surface->pitch);
++	}
++	++state.frames;
++	state.of += static_cast<uint64_t>(height);
++	if (state.stale) {
++		state.send(0, height);
++		state.stale = false;
++	} else {
++		// runs of changed rows; two closer than 8 rows are sent as one
++		constexpr int gap = 8;
++		int from = -1, to = 0, y = 0;
++		for (size_t index = 0; y < height && index < SCALER_MAXHEIGHT; ++index) {
++			const int count = changedLines[index];
++			if ((index & 1) && count) {
++				if (from >= 0 && y - to > gap) {
++					state.send(from, to);
++					from = -1;
++				}
++				if (from < 0) {
++					from = y;
++				}
++				to = (y + count < height) ? y + count : height;
++			}
++			y += count;
++		}
++		if (from >= 0) {
++			state.send(from, to);
++		}
++	}
++	if (state.verify && std::memcmp(state.sent.data(), surface->pixels, state.sent.size()) != 0) {
++		++state.differences;
++	}
++}
++
+ static void update_frame_texture([[maybe_unused]] const uint16_t *changedLines)
+ {
++	if (r3_partial_upload) {
++		r3_upload_changed(changedLines);
++		return;
++	}
+ 	SDL_UpdateTexture(sdl.texture.texture,
+ 	                  nullptr, // update entire texture
+ 	                  sdl.texture.input_surface->pixels,
 diff --git a/src/hardware/opl.cpp b/src/hardware/opl.cpp
 index fbbb88a..0a9dc55 100644
 --- a/src/hardware/opl.cpp
@@ -167,14 +300,15 @@ index fbbb88a..0a9dc55 100644
  	                             ChannelFeature::FadeOut,
 diff --git a/src/hardware/r3_linecache.h b/src/hardware/r3_linecache.h
 new file mode 100644
-index 0000000..2ba29d8
+index 0000000..887bd3f
 --- /dev/null
 +++ b/src/hardware/r3_linecache.h
-@@ -0,0 +1,5 @@
+@@ -0,0 +1,6 @@
 +// r3i6nos: [dosbox] r3_linecache - do not redo work for lines that did not change (GPL-2.0-or-later)
 +#pragma once
 +#include <cstdint>
 +inline bool r3_linecache_enabled        = false;
++inline bool r3_partial_upload           = false; // [dosbox] r3_partial_upload
 +inline uint32_t r3_palette_generation   = 1;
 diff --git a/src/hardware/vga_dac.cpp b/src/hardware/vga_dac.cpp
 index 395b668..af3b694 100644

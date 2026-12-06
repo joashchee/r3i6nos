@@ -6,12 +6,34 @@ optionally changing a palette colour at each tick so every line of the screen mu
 later.
 The emulator's CPU time between the two files, over ticks/70 seconds of DOS time, is what that set of things costs.
 """
+import math
 import struct
 
 DIVISOR = 17045                      # 1193182 / 17045 = 70.0 ticks a second
 RATE = 1193182 / DIVISOR
 MODES = {"text": (0x0003, None), "13h": (0x0013, None), "640x480": (0x4F02, 0x0101)}
 GUS = 0x240
+# What the sound probes play is for ears too (the maintainer, 2026-12-06: unrelated pitches lump into noise): every voice sounds a note of
+# one A major chord over two octaves, each a whole multiple of 110 Hz, so together they are one consonant sound
+FUNDAMENTAL = 110
+NOTES = [FUNDAMENTAL * n for n in (4, 5, 6, 8, 10, 12, 16)]       # A4 C#5 E5 A5 C#6 E6 A6
+OPL_RATE = 49716
+GUS_RATE = 19294                     # samples a second with 32 voices
+GUS_PERIOD = 64                      # samples in one cycle of the wave in the card's memory
+
+
+def fm_pitch(hz):
+    """(block, F-number) of the OPL's two frequency registers."""
+    for block in range(8):
+        number = round(hz * (1 << (20 - block)) / OPL_RATE)
+        if number < 1024:
+            return block, number
+    raise ValueError(hz)
+
+
+def gus_pitch(hz):
+    """The UltraSound's frequency register: 1024 is one sample of the wave each output sample; its lowest bit is not used."""
+    return 2 * round(hz * GUS_PERIOD * 512 / GUS_RATE)
 
 
 class Code:
@@ -59,16 +81,16 @@ def gus_voices(c, voices=32):
     reg8(0x4C, 1)
     settle()
     end = 255
-    for a in range(end + 1):         # a square wave in the card's memory
+    for a in range(end + 1):         # four cycles of a sine in the card's memory
         reg16(0x43, a)
         reg8(0x44, 0)
-        c.out8(GUS + 0x107, 0x30 if a & 32 else 0xD0)
+        c.out8(GUS + 0x107, round(48 * math.sin(2 * math.pi * a / GUS_PERIOD)) & 0xFF)
     reg8(0x0E, 0xC0 | (voices - 1))
     for v in range(voices):
         c.out8(GUS + 0x102, v)
         reg8(0x00, 0x03)
         reg8(0x0D, 0x03)
-        reg16(0x01, 0x200 + v * 24)
+        reg16(0x01, gus_pitch(NOTES[v % len(NOTES)]))
         reg16(0x02, 0)
         reg16(0x03, 0)
         reg16(0x04, end >> 7)
@@ -97,8 +119,9 @@ def fm_channels(c):
                 write(bank, 0x60 + o, 0xF0)
                 write(bank, 0x80 + o, 0x05)
             write(bank, 0xC0 + ch, 0x31)
-            write(bank, 0xA0 + ch, 0x44 + ch * 12 + bank * 5)
-            write(bank, 0xB0 + ch, 0x20 | (4 << 2) | 1)
+            block, number = fm_pitch(NOTES[(bank * 9 + ch) % len(NOTES)])
+            write(bank, 0xA0 + ch, number & 0xFF)
+            write(bank, 0xB0 + ch, 0x20 | (block << 2) | (number >> 8))
 
 
 def probe(mode="640x480", changing=True, gus=False, fm=False, busy=False, ticks=700):

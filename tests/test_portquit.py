@@ -1,4 +1,6 @@
 """overlay/usr/local/bin/r3i6nos-portquit: Select+Start held ends a process group; a short press or one button does not."""
+import importlib.machinery
+import io
 import os
 import signal
 import struct
@@ -70,6 +72,30 @@ class PortQuit(unittest.TestCase):
 
     def test_usage(self):
         self.assertEqual(subprocess.run([sys.executable, SCRIPT], stderr=subprocess.DEVNULL).returncode, 2)
+
+
+class PadCodes(unittest.TestCase):
+    """The pad's button codes as read from sysfs, in the kernel's own format: 64-bit words, highest first, printed without leading zeros."""
+
+    @staticmethod
+    def as_the_kernel_prints(codes):
+        bits = sum(1 << c for c in codes)
+        words = []
+        while bits:
+            words.append("%x" % (bits & (2 ** 64 - 1)))
+            bits >>= 64
+        return " ".join(reversed(words)) + "\n"
+
+    def test_codes_survive_short_and_empty_words(self):
+        # a pad shaped like the R36S's: face and shoulder buttons, Select and Start, the sticks, a D-pad far above them and one button further
+        # still, so that some words between are empty and print as "0"
+        codes = [0x130, 0x131, 0x133, 0x134, 0x136, 0x137, 0x138, 0x139, 0x220, 0x221, 0x222, 0x223, 0x13a, 0x13b, 0x13d, 0x13e, 0x2c0]
+        text = self.as_the_kernel_prints(codes)
+        self.assertIn(" 0 ", text)
+        loader = importlib.machinery.SourceFileLoader("portquit", SCRIPT)
+        portquit = loader.load_module()
+        portquit.open = lambda *_a, **_k: io.StringIO(text)
+        self.assertEqual(portquit.key_codes("event0"), sorted(codes))
 
 
 if __name__ == "__main__":

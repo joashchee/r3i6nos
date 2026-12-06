@@ -302,6 +302,66 @@ Main thread, ms per second of DOS time (lighter FM everywhere):
 **Next:** upload only the rows that changed, and nothing when none did (no compatibility cost). Rows that all change still pay the full
 upload; for those, an 8-bit upload with the palette on the GPU (step 4), or the upload on another core.
 
+### The changed-rows upload (2026-12-06, build `spike9`, not yet run on a unit)
+
+`[dosbox] r3_partial_upload` (`patches/r3i6nos.patch`). In Docker: IO Checker's whole self-run at two speeds, the sent copy never differing
+from the picture (366,607 of 2.45 million rows sent at 20000 cycles); screenshots identical off and on; upload time over a probe, without
+the check: still 640x480 75 -> 0 ms, a screen whose every row changes 66-68 -> 58-59, 320x200 changing 15-18 -> 12-14. The spike runs four
+probe pairs, then IO Checker at 8000 cycles uploading the whole picture and only the changed rows, timers off. About 12 minutes.
+
+### The sixth spike on the unit: the changed-rows upload (2026-12-06, build `spike9`, one run)
+
+| Probe, ms per DOS second | upload, whole -> rows | `dosbox` thread, whole -> rows |
+|---|---|---|
+| text still | 361 -> 1 | 740 -> 388 |
+| 640x480 still | 382 -> 2 | 765 -> 394 |
+| 320x200 changing | 86 -> 93 | 308 -> 303 |
+| 640x480 changing (every row, every tick) | 385 -> 386 | 894 -> 900 |
+
+| IO Checker at 8000, timers off | whole picture | changed rows |
+|---|---|---|
+| clock against real time | 60 to 75% | **100% on the seven loads without speaker and LPT; 82 and 84% on those two** |
+| sound loads kept up | none | up to 51 voices |
+| frames a second | 14 to 26 | 19 to 35 (35 is the program's own rate at 8000) |
+| run time / main thread CPU | 249 s / 100% | 155 s / 88% |
+| underruns / draw | 4 / 1769 mW | 1 / 1714 mW |
+
+**First time IO Checker keeps real time on the unit.** Nothing is gained when every row changes. Whether any part of the screen looked
+stale is not recorded yet.
+
+### Long file names, and the comparison with DOSBox-X (build `spike10`, built 2026-12-06, not yet run on a unit)
+
+- **Long file names** are done in DOSBox Staging as r3i6nos's own code (`[dos] r3_lfn`; `tools/dosbox-spike/patches/README.md`): the DOS
+  test `lfntest.py` gets the same 45 answers as from DOSBox-X with `lfn=true`. Not yet run on the unit's exFAT card.
+- **DOSBox-X** `dosbox-x-v2026.10.01` built for the Cortex-A35 with its ARM64 recompiler (18 MB stripped; the same libraries). It draws
+  through SDL's window surface (`output=surface`); with `fullscreen=true` it crashed on the virtual display.
+- **The comparison:** the same seven DOS probes on each, CPU measured from outside; the long-name test; IO Checker at 8000 and 12000
+  cycles on each. Both use their lighter FM emulator; Staging uploads only changed rows. **Switch to DOSBox-X only if it is significantly
+  faster** (the maintainer). Cycle settings are each emulator's own accounting: IO Checker's clock, frames and the CPU used are what compare.
+
+### The comparison on the unit (2026-12-06, build `spike10`, one run, ended by a forced power-off)
+
+| Probe | speed, Staging -> DOSBox-X | main thread CPU, ms per DOS second |
+|---|---|---|
+| text still | 100% -> **31%** | 304 -> 3256 |
+| 320x200 changing | 100% -> 99% | 266 -> 623 |
+| 640x480 still / changing | 100% / 100% -> 100% / 99% | 304 / 820 -> 409 / 895 |
+| 640x480 + FM / + UltraSound + FM | 100% -> 99% | 391 / 489 -> 483 / 512 |
+| busy, 20000 cycles | 99% -> 100% | 724 -> 832 |
+
+- **DOSBox Staging used less CPU in every probe**, so DOSBox-X offers no significant gain: **r3i6nos stays with DOSBox Staging** (the
+  maintainer's rule: switch only for a big gain).
+- **Long file names pass on the unit's data card:** all 45 calls, and the folder as left.
+- IO Checker, Staging, 8000: 97 to 100% of real time on the seven lighter loads (89 and 84% with speaker and LPT), 156 s, 2 underruns,
+  89% of a core, 1683 mW.
+- **IO Checker on DOSBox-X hung the unit.** At the graphics test's 800x600 mode its log repeats `surface consider=800x600` thousands of
+  times: it seems to keep asking KMSDRM for a window the 640x480 panel cannot have. The screen showed the console at another resolution,
+  flickering; the unit was powered off before the run's 7-minute limit. **Select+Start did nothing** (below).
+- **`r3i6nos-portquit` was at fault for that:** it read sysfs's button bitmap as if each word were printed in full. The kernel drops leading
+  zeros, so button codes above a short word came out wrong. Fixed, with a test in the kernel's format; **not yet run on a unit**. It may
+  also be why runtimes that hung on 2026-11-22 could not be left. Ports and runtimes need an image or system package with the fix.
+- By ear (the maintainer): cleaner than before, still noisy in the last three or four checks.
+
 ## Work a shipped runtime needs, whichever emulator
 
 | Piece | Rating | Note |

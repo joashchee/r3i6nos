@@ -911,7 +911,15 @@ Why: the font's drafts (section 43) are to be redrawn by the maintainer, and 677
 - [ ] [S] **Judge the lighter FM by ear** (blocked on: the maintainer).
 - [x] **Run the timing spike on the unit** (2026-12-06): uploading the whole picture every frame is over half of a still 640x480 screen and
   nearly half of IO Checker's time.
-- [ ] [M] **Upload only changed rows, nothing when none changed** (a published patch; then a spike on the unit).
+- [x] **Upload only changed rows, nothing when none changed** (2026-12-06, `r3_partial_upload`): exact in Docker.
+- [x] **Run the sixth spike on the unit** (2026-12-06): IO Checker keeps real time at 8000 for the first time (up to 51 voices); a still
+  640x480 screen costs half.
+- [x] **Long file names in the runtime** (2026-12-06, `[dos] r3_lfn`): answers as DOSBox-X does in Docker; the unit's card is in the next spike.
+- [ ] [S] **ansiapps' programs using long names** (listing, opening, pickers): `ansiapps-packages`' work, not this repository's.
+- [x] **Compare DOSBox Staging with DOSBox-X on the unit** (2026-12-06): Staging used less CPU in every probe; staying with it. Long file
+  names pass on the unit's card. DOSBox-X hung the unit at an 800x600 mode.
+- [ ] [S] **Check Select+Start on the unit with the fixed `r3i6nos-portquit`** (it misread the pad's button list; blocked on: an image or
+  system package with the fix, and the unit).
 - [ ] [M] **Link-time and profile-guided optimisation.**
 - [ ] [L] **If still short: palette lookup on the GPU** for 256-colour VESA modes.
 - [ ] [L] **If still short: FM and drawing on other cores.**

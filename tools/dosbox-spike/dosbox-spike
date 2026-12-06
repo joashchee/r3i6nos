@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""dosbox-spike - where does DOSBox Staging's time go on this unit? (docs/DOS-APPS.md, ROADMAP section 46)
+"""dosbox-spike - DOSBox Staging (with r3i6nos's changes) against DOSBox-X, on this unit (docs/DOS-APPS.md, ROADMAP section 46)
 
-A trial, not the DOS runtime. The fifth spike: the emulator carries timers (patches/timing.patch) around each stage of its main thread.
-Small DOS programs (probe.py) run with one thing changed each, then IO Checker's self-run at 8000 cycles with the lighter FM emulator and
-without the line cache. Writes <app data folder>/r36s-report.txt with each run's files in a folder of its own. Select+Start held for
-2 s stops it.
+A trial, not the DOS runtime. First the same small DOS programs (probe.py) on both emulators while their CPU time is measured from
+outside, then the long file name calls in Staging on the data card's own filesystem (lfntest.py), then IO Checker's self-run at 8000 and
+12000 cycles on both. Both draw through SDL on the same display, use their lighter FM emulator and their ARM recompiler; nothing is timed
+from inside. Writes <app data folder>/r36s-report.txt with each run's files in a folder of its own. Select+Start held for 2 s stops it.
 
-Overrides, for tests: R3I6NOS_DOSSPIKE_BOX (the emulator), R3I6NOS_DOSSPIKE_IOCHECK (IO Checker's folder), R3I6NOS_DOSSPIKE_OUT (the
-output folder), R3I6NOS_DOSSPIKE_TIMEOUT (seconds a pass), R3I6NOS_DOSSPIKE_PASSES (names, comma separated), R3I6NOS_DOSSPIKE_TICKS (70ths of
-a DOS second a probe lasts), R3I6NOS_PORTQUIT, R3I6NOS_PROC, R3I6NOS_SYS.
+Overrides, for tests: R3I6NOS_DOSSPIKE_BOX (Staging), R3I6NOS_DOSSPIKE_XBOX (DOSBox-X), R3I6NOS_DOSSPIKE_IOCHECK (IO Checker's folder),
+R3I6NOS_DOSSPIKE_OUT (the output folder), R3I6NOS_DOSSPIKE_TIMEOUT (seconds an IO Checker run), R3I6NOS_DOSSPIKE_PASSES (names of
+probes, passes or "lfn", comma separated), R3I6NOS_DOSSPIKE_TICKS (70ths of a DOS second a probe lasts), R3I6NOS_PORTQUIT,
+R3I6NOS_PROC, R3I6NOS_SYS.
 """
 import os
 import re
@@ -22,68 +23,60 @@ from pathlib import Path
 ENV = os.environ.get
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent / "lib" / "dosbox-spike"          # usr/games/dosbox-spike -> usr/lib/dosbox-spike
-BOX = Path(ENV("R3I6NOS_DOSSPIKE_BOX") or ROOT / "dosbox")
+BOXES = {"staging": Path(ENV("R3I6NOS_DOSSPIKE_BOX") or ROOT / "dosbox"), "x": Path(ENV("R3I6NOS_DOSSPIKE_XBOX") or ROOT / "x" / "dosbox-x")}
+NAMES = {"staging": "DOSBox Staging", "x": "DOSBox-X"}
 IOCHECK = Path(ENV("R3I6NOS_DOSSPIKE_IOCHECK") or ROOT / "IOCHECK")
 PROC = Path(ENV("R3I6NOS_PROC") or "/proc")
 SYS = Path(ENV("R3I6NOS_SYS") or "/sys")
-TIMEOUT = float(ENV("R3I6NOS_DOSSPIKE_TIMEOUT") or 600)
+TIMEOUT = float(ENV("R3I6NOS_DOSSPIKE_TIMEOUT") or 420)
+PROBE_TIMEOUT = 120.0
+TICKS = int(ENV("R3I6NOS_DOSSPIKE_TICKS") or 700)
 TICK = os.sysconf("SC_CLK_TCK")
 APP = "DOSSpike"
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(ROOT if (ROOT / "probe.py").is_file() else HERE))
-import probe                                              # noqa: E402
+import lfntest                                             # noqa: E402
+import probe                                               # noqa: E402
 
-# IO Checker's self-run with the lighter FM and no line cache: beside the fourth spike's run with both (60 to 73%) and the second's
-# with neither (54 to 78%), it says whether the line cache is what slowed the UltraSound loads
-PASSES = [("timed-8000", "dynamic", "8000")]
-# (name, what probe.py turns on, core, cycles, renderer or None). Halted between ticks. Every run uses the lighter FM emulator.
-PROBES = [(name, what, "dynamic", "3000", None) for name, what in (
-    ("text-still", dict(mode="text", changing=False)),
-    ("13h-changing", dict(mode="13h")),
-    ("640-still", dict(changing=False)),
-    ("640-still-untimed", dict(changing=False)),          # the same without the timers: what they themselves cost
-    ("640-still-cache", dict(changing=False)),
-    ("640-still-4parts", dict(changing=False)),
-    ("640-still-35hz", dict(changing=False)),
-    ("640-still-nosound", dict(changing=False)),
-    ("640-changing", dict()),
-    ("640-fm", dict(fm=True)),
-)]
-SETTINGS = {                                              # probe name: lines added to a section of its config
-    "640-still-cache": {"dosbox": "r3_linecache = true\n"},
-    "640-still-4parts": {"dosbox": "vga_render_per_scanline = false\n"},
-    "640-still-35hz": {"dosbox": "dos_rate = 35\n"},
-    "640-still-nosound": {"mixer": "nosound = true\n"},
+# (name, what probe.py turns on, cycles). Halted between ticks unless busy. Each runs on Staging, then on DOSBox-X ("x-").
+PROBES = [
+    ("text-still", dict(mode="text", changing=False), 3000),
+    ("13h-changing", dict(mode="13h"), 3000),
+    ("640-still", dict(changing=False), 3000),
+    ("640-changing", dict(), 3000),
+    ("640-fm", dict(changing=False, fm=True), 3000),
+    ("640-gus-fm", dict(changing=False, gus=True, fm=True), 3000),
+    ("640-busy-20000", dict(changing=False, busy=True), 20000),
+]
+PASS_CYCLES = (8000, 12000)                                # IO Checker's self-run, on each
+# How each emulator is asked for a window; the first that gives figures is used from then on. (name, config, environment)
+VIDEO = {
+    "staging": [("gles2", {"renderer": "opengles2"}, {}), ("software", {"renderer": "software"}, {})],
+    "x": [("surface-gles2", {"full": "false"}, {"SDL_RENDER_DRIVER": "opengles2"}),
+          ("surface-software", {"full": "false"}, {"SDL_RENDER_DRIVER": "software", "SDL_FRAMEBUFFER_ACCELERATION": "0"}),
+          ("fullscreen", {"full": "true"}, {})],
 }
-UNTIMED = {"640-still-untimed"}
 KEPT = 97                            # percent: IO Checker's clock against the real-time clock, at or above which the emulator kept up
 BENCH_ROW = re.compile(r"^(?:UltraSound|FM|US|all) .*?\s(\d+)%\s+(\d+)\s")
-TICKS = int(ENV("R3I6NOS_DOSSPIKE_TICKS") or 700)
-PROBE_TIMEOUT = 120.0
-RT_PRIORITY = 10                     # r3i6nos grants the menu's programs up to 20; only the audio thread, never the emulation thread
-AUDIO_THREAD = "SDLAudio"
-# Whether Staging opens a window on the unit's KMSDRM is not known, so the first pass tries these in order and the later ones use what worked.
-# (name, output, texture_renderer, mouse_capture)
-VIDEO = [("gles2", "texturenb", "opengles2", "onstart"), ("gles2-nomouse", "texturenb", "opengles2", "nomouse"),
-         ("software-nomouse", "texturenb", "software", "nomouse")]
-VIDEO_FAIL = ("Could not initialize video", "Failed to create window", "relative-mode", "Failed to create renderer")
-RESULT_LINES = re.compile(r"^(Processor, |Memory copy|Graphics \(mode|640x480 8-bit |Sound loads|Mixing in software|Sound found|"
-                          r"UltraSound \d|FM \d|US \d|all \+|most kept up)")
+RESULT_LINES = re.compile(r"^(Processor, |Memory copy|640x480 8-bit |Sound loads|Mixing in software|Sound found|UltraSound \d|FM \d|US \d|all \+|most kept up)")
 
 
-def conf(core, cycles, video, cdrive, program="IOCHECK /A", extra=None):
-    extra = extra or {}
-    _, output, renderer, capture = video
-    return (f"[sdl]\nfullscreen = true\noutput = {output}\ntexture_renderer = {renderer}\n"
-            "[dosbox]\nmachine = svga_s3\nmemsize = 16\n"
-            f"{extra.get('dosbox', '')}"
-            "[render]\naspect = false\n"
-            f"[mouse]\nmouse_capture = {capture}\n"
-            f"[cpu]\ncore = {core}\ncycles = {cycles}\n"
-            f"[mixer]\n{extra.get('mixer', '')}"
-            "[sblaster]\nr3_fast_opl = true\nsbtype = sb16\nsbbase = 220\nirq = 7\ndma = 1\nhdma = 5\noplmode = auto\n"
-            "[speaker]\nlpt_dac = disney\n"
-            "[gus]\ngus = true\ngusbase = 240\ngusirq = 5\ngusdma = 3\nultradir = C:\\ULTRASND\n"
+def config(emulator, video, cycles, cdrive, program, lfn=False):
+    options = video[1]
+    if emulator == "staging":
+        head = (f"[sdl]\nfullscreen = true\noutput = texturenb\ntexture_renderer = {options['renderer']}\n"
+                "[dosbox]\nmachine = svga_s3\nmemsize = 16\nr3_partial_upload = true\n"
+                f"[dos]\nr3_lfn = {'true' if lfn else 'false'}\n"
+                f"[cpu]\ncore = dynamic\ncycles = {cycles}\n"
+                "[sblaster]\nsbtype = sb16\nsbbase = 220\nirq = 7\ndma = 1\nhdma = 5\noplmode = auto\nr3_fast_opl = true\n"
+                "[speaker]\nlpt_dac = disney\n")
+    else:
+        head = (f"[sdl]\nfullscreen = {options['full']}\noutput = surface\nshowmenu = false\n"
+                "[dosbox]\nmachine = svga_s3\nmemsize = 16\nquit warning = false\n"
+                f"[cpu]\ncore = dynamic\ncycles = fixed {cycles}\n"
+                "[sblaster]\nsbtype = sb16\nsbbase = 220\nirq = 7\ndma = 1\nhdma = 5\noplmode = auto\noplemu = fast\n"
+                "[speaker]\ndisney = true\n")
+    return (head + "[render]\naspect = false\nscaler = none\n[gus]\ngus = true\ngusbase = 240\ngusirq = 5\ngusdma = 3\nultradir = C:\\ULTRASND\n"
             f"[autoexec]\nmount c \"{cdrive}\"\nc:\n{program}\nexit\n")
 
 
@@ -105,29 +98,15 @@ def threads(pid):
         stat = read(PROC / str(pid) / "task" / tid / "stat")
         if ")" not in stat:
             continue
-        name = stat[stat.find("(") + 1:stat.rfind(")")]
         f = stat[stat.rfind(")") + 1:].split()
-        out[int(tid)] = (name, int(f[11]) + int(f[12]))
+        out[int(tid)] = (stat[stat.find("(") + 1:stat.rfind(")")], int(f[11]) + int(f[12]))
     return out
 
 
-def audio_rt(seen, done, setter=None):
-    """Ask for SCHED_FIFO on each audio thread not asked for yet; done[tid] says what came of it. A refusal is normal and kept."""
-    for tid, (name, _ticks) in seen.items():
-        if not name.startswith(AUDIO_THREAD) or tid in done:
-            continue
-        try:
-            (setter or os.sched_setscheduler)(tid, os.SCHED_FIFO if hasattr(os, "SCHED_FIFO") else 1,
-                                              os.sched_param(RT_PRIORITY) if hasattr(os, "sched_param") else RT_PRIORITY)
-            done[tid] = (True, f"SCHED_FIFO {RT_PRIORITY} granted")
-        except (OSError, AttributeError) as e:
-            done[tid] = (False, f"refused: {getattr(e, 'strerror', None) or e}")
-
-
-def waited(pid, tid):
-    """(ns spent waiting for a core while ready to run, times it was given one), from schedstat; None where the kernel has none."""
-    f = read(PROC / str(pid) / "task" / str(tid) / "schedstat").split()
-    return (int(f[1]), int(f[2])) if len(f) == 3 else None
+def cpu_seconds(pid):
+    """(the main thread's, every thread's) CPU seconds so far."""
+    seen = threads(pid)
+    return seen.get(pid, ("", 0))[1] / TICK, sum(t for _, t in seen.values()) / TICK
 
 
 def peak_kb(pid):
@@ -137,78 +116,17 @@ def peak_kb(pid):
 
 def draw_mw():
     """The battery's draw in mW, or None unless a battery says it is discharging."""
-    base = SYS / "class/power_supply"
     try:
-        supplies = sorted(base.iterdir())
+        supplies = sorted((SYS / "class/power_supply").iterdir())
     except OSError:
         return None
     for s in supplies:
-        if read(s / "status") != "Discharging":
-            continue
-        try:
-            return abs(int(read(s / "current_now"))) * abs(int(read(s / "voltage_now"))) / 1e9
-        except ValueError:
-            continue
+        if read(s / "status") == "Discharging":
+            try:
+                return abs(int(read(s / "current_now"))) * abs(int(read(s / "voltage_now"))) / 1e9
+            except ValueError:
+                pass
     return None
-
-
-def clock():
-    base = SYS / "devices/system/cpu/cpu0/cpufreq"
-    try:
-        mhz = int(read(base / "scaling_cur_freq")) // 1000
-    except ValueError:
-        mhz = 0
-    return mhz, read(base / "scaling_governor", "unknown")
-
-
-class Samples:
-    """What is read once a second while a pass runs."""
-
-    def __init__(self):
-        self.last, self.names, self.series = {}, {}, []
-        self.rss, self.mhz, self.mw = 0, [], []
-        self.rt, self.waits, self.rtlimit = {}, {}, ""
-
-    def take(self, pid, now, realtime=False):
-        seen = threads(pid)
-        if not seen:
-            return
-        if realtime:
-            audio_rt(seen, self.rt)
-        for tid, (name, _ticks) in seen.items():
-            if name.startswith(AUDIO_THREAD) or tid == pid:
-                w = waited(pid, tid)
-                if w:
-                    self.waits[tid] = (now, w)
-        m = re.search(r"^Max realtime priority\s+(\S+)", read(PROC / str(pid) / "limits"), re.M)
-        if m:
-            self.rtlimit = m.group(1)
-        for tid, (name, ticks) in seen.items():
-            self.last[tid] = ticks
-            self.names[tid] = name
-        self.series.append((now, {t: v[1] for t, v in seen.items()}))
-        self.rss = max(self.rss, peak_kb(pid))
-        self.mhz.append(clock()[0])
-        mw = draw_mw()
-        if mw is not None:
-            self.mw.append(mw)
-
-    def thread_use(self, wall):
-        """[(percent of one core over the pass, busiest 10 s, tid, name)], busiest first."""
-        out = []
-        for tid, ticks in self.last.items():           # ticks since the thread began, which is within this pass
-            mean = 100.0 * ticks / TICK / wall if wall > 0 else 0.0
-            peak = 0.0
-            pts = [(t, d[tid]) for t, d in self.series if tid in d]
-            j = 0
-            for i, (t, k) in enumerate(pts):
-                while t - pts[j][0] > 10.5:
-                    j += 1
-                span = t - pts[j][0]
-                if span >= 5:
-                    peak = max(peak, 100.0 * (k - pts[j][1]) / TICK / span)
-            out.append((mean, peak, tid, self.names[tid]))
-        return sorted(out, reverse=True)
 
 
 class Report:
@@ -227,49 +145,6 @@ class Report:
         self.raw(f"{status} {key}: {value}")
 
 
-def run_pass(name, core, cycles, video, outdir, realtime=False):
-    """Run the emulator once. Returns (exit code or None on a timeout, wall seconds, Samples, log text, stopped by the person)."""
-    work = outdir / name
-    cdrive = work / "c"
-    shutil.copytree(IOCHECK, cdrive)
-    (work / "dosbox.conf").write_text(conf(core, cycles, video, cdrive))
-    env = dict(os.environ, XDG_CONFIG_HOME=str(outdir / "config"), R3I6NOS_TIMING="1")
-    libs = str(ROOT / "lib")
-    env["LD_LIBRARY_PATH"] = libs + (":" + env["LD_LIBRARY_PATH"] if env.get("LD_LIBRARY_PATH") else "")
-    samples, stopped = Samples(), False
-    with open(work / "dosbox.log", "wb") as log:
-        began = time.monotonic()
-        box = subprocess.Popen([str(BOX), "-conf", str(work / "dosbox.conf")], cwd=work, env=env, stdout=log, stderr=subprocess.STDOUT,
-                               start_new_session=True)
-        quitter, quitlog = None, work / "portquit.log"
-        tool = ENV("R3I6NOS_PORTQUIT") or "/usr/local/bin/r3i6nos-portquit"
-        if os.access(tool, os.X_OK):
-            with open(quitlog, "wb") as q:
-                quitter = subprocess.Popen([tool, str(box.pid)], stdout=q, stderr=q)
-        rc = None
-        while True:
-            samples.take(box.pid, time.monotonic() - began, realtime)
-            try:
-                rc = box.wait(timeout=1)
-                break
-            except subprocess.TimeoutExpired:
-                pass
-            if time.monotonic() - began > TIMEOUT:
-                break
-        wall = time.monotonic() - began
-        if rc is None:
-            try:
-                os.killpg(box.pid, signal.SIGKILL)
-                box.wait(timeout=10)
-            except (OSError, subprocess.TimeoutExpired):
-                pass
-        if quitter:
-            quitter.kill()
-            quitter.wait()
-            stopped = "Select+Start held" in read(quitlog)
-    return rc, wall, samples, read(work / "dosbox.log"), stopped
-
-
 def how_it_ended(rc):
     if rc is None:
         return "exit none: killed after the time limit"
@@ -281,52 +156,138 @@ def how_it_ended(rc):
     return f"exit {rc}"
 
 
-def report_rt(r, name, samples):
-    if name.endswith("-rt"):
-        r.line("INFO", "real-time limit", samples.rtlimit or "not readable")
-        if not samples.rt:
-            r.line("SKIP", "audio thread priority", "no audio thread was seen")
-        for tid, (ok, what) in samples.rt.items():
-            r.line("INFO" if ok else "SKIP", f"audio thread {samples.names.get(tid, '?')} ({tid}) priority", what)
-    if not samples.waits:
-        r.line("SKIP", "wait for a core", "the kernel gives no schedstat")
-    for tid, (when, (ns, slices)) in samples.waits.items():
-        if when > 0:
-            r.line("INFO", f"wait for a core {samples.names.get(tid, '?')} ({tid})",
-                   f"{ns / 1e6 / when:.2f} ms each second, {ns / 1e3 / max(slices, 1):.0f} us a turn, {slices} turns")
+def run(emulator, video, work, cycles, program, files, outdir, limit, watch=None, lfn=False):
+    """Run one program on one emulator in a folder of its own. watch(pid, seconds) is called while it runs."""
+    cdrive = work / "c"
+    cdrive.mkdir(parents=True)
+    if isinstance(files, Path):
+        for f in files.iterdir():
+            shutil.copy(f, cdrive / f.name)
+    else:
+        for name, data in files.items():
+            (cdrive / name).write_bytes(data)
+    (work / "dosbox.conf").write_text(config(emulator, video, cycles, cdrive, program, lfn))
+    (outdir / "config").mkdir(exist_ok=True)
+    env = dict(os.environ, XDG_CONFIG_HOME=str(outdir / "config"), HOME=str(outdir / "config"), **video[2])
+    libs = str(ROOT / "lib")
+    env["LD_LIBRARY_PATH"] = libs + (":" + env["LD_LIBRARY_PATH"] if env.get("LD_LIBRARY_PATH") else "")
+    command = [str(BOXES[emulator]), "-conf", str(work / "dosbox.conf")] + (["-fastlaunch", "-nomenu"] if emulator == "x" else [])
+    with open(work / "dosbox.log", "wb") as log:
+        began = time.monotonic()
+        proc = subprocess.Popen(command, cwd=work, env=env, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+        quitter, quitlog = None, work / "portquit.log"
+        tool = ENV("R3I6NOS_PORTQUIT") or "/usr/local/bin/r3i6nos-portquit"
+        if os.access(tool, os.X_OK):
+            with open(quitlog, "wb") as q:
+                quitter = subprocess.Popen([tool, str(proc.pid)], stdout=q, stderr=q)
+        while proc.poll() is None and time.monotonic() - began < limit:
+            if watch:
+                watch(proc.pid, time.monotonic() - began)
+            time.sleep(0.05)
+        rc, wall = proc.poll(), time.monotonic() - began
+        if rc is None:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+                proc.wait(timeout=10)
+            except (OSError, subprocess.TimeoutExpired):
+                pass
+        if quitter:
+            quitter.kill()
+            quitter.wait()
+    shutil.rmtree(outdir / "config", ignore_errors=True)
+    return rc, wall, read(work / "dosbox.log"), "Select+Start held" in read(work / "portquit.log")
 
 
-def report_speed(r, result):
-    """Did the emulator keep real time? IO Checker's sound loads give its own clock against the real-time clock, and its frames a second."""
-    rows = [(int(m.group(1)), int(m.group(2))) for m in (BENCH_ROW.match(x) for x in result.splitlines()) if m]
-    if not rows:
-        r.line("SKIP", "real time", "IO Checker timed no sound load")
-        return
-    clocks, frames = [c for c, _ in rows], [f for _, f in rows]
-    r.line("INFO", "real time", f"{'kept' if min(clocks) >= KEPT else 'FELL BEHIND'}: clock {min(clocks)} to {max(clocks)}%, "
-                                f"{min(frames)} to {max(frames)} frames a second over {len(rows)} sound loads")
+def made(folder, name):
+    """Has the DOS program made this file? (Its case on the card is the emulator's business.)"""
+    try:
+        return any(n.upper() == name for n in os.listdir(folder))
+    except OSError:
+        return False
 
 
-def report_pass(r, name, rc, wall, samples, result):
-    r.line("PASS" if result and rc == 0 else "FAIL", "finished",
-           f"{how_it_ended(rc)}, {wall:.0f} s, IOCHECK.TXT {'written' if result else 'missing'}")
-    use = samples.thread_use(wall)
-    r.line("INFO", "process cpu", f"{sum(u[0] for u in use):.0f}% of one core over the pass, {len(use)} threads")
-    for mean, peak, tid, tname in use[:5]:
-        r.line("INFO", f"thread {tname} ({tid})", f"{mean:.0f}% of a core mean, {peak:.0f}% in its busiest 10 s")
-    report_rt(r, name, samples)
-    if result:
-        report_speed(r, result)
-    r.line("INFO", "memory peak", f"{samples.rss} kB")
-    mhz = [m for m in samples.mhz if m]
-    r.line("INFO", "cpu clock", f"{min(mhz)} to {max(mhz)} MHz, governor {clock()[1]}" if mhz else "not readable")
-    if samples.mw:
-        r.line("INFO", "battery draw", f"{sum(samples.mw) / len(samples.mw):.0f} mW mean, {max(samples.mw):.0f} max, {len(samples.mw)} readings")
+def run_probe(emulator, video, name, what, cycles, outdir):
+    """(figures or None, why not, stopped). figures: speed %, main and all CPU ms per DOS second."""
+    work = outdir / name
+    marks = {}
+
+    def watch(pid, _seconds):
+        if "begin" not in marks and made(work / "c", "BEGIN.TMP"):
+            marks["begin"] = (time.monotonic(), *cpu_seconds(pid))
+        if "begin" in marks and "end" not in marks and made(work / "c", "END.TMP"):
+            marks["end"] = (time.monotonic(), *cpu_seconds(pid))
+
+    rc, _wall, _log, stopped = run(emulator, video, work, cycles, "PROBE.COM", {"PROBE.COM": probe.probe(ticks=TICKS, **what)}, outdir,
+                                   PROBE_TIMEOUT, watch)
+    if "end" not in marks or marks["end"][2] < marks["begin"][2]:
+        return None, f"no figures: {how_it_ended(rc)}, BEGIN {'seen' if 'begin' in marks else 'missing'}", stopped
+    (t0, m0, a0), (t1, m1, a1) = marks["begin"], marks["end"]
+    dos = TICKS / probe.RATE
+    return (min(100.0, 100 * dos / (t1 - t0)), 1000 * (m1 - m0) / dos, 1000 * (a1 - a0) / dos), None, stopped
+
+
+def run_pass(r, emulator, video, name, cycles, outdir):
+    """IO Checker's self-run. Returns ((clock min, max, frames min, max, seconds) or None, stopped)."""
+    work = outdir / name
+    seen = {"threads": {}, "rss": 0, "mw": [], "last": 0.0}
+
+    def watch(pid, seconds):
+        if seconds - seen["last"] < 1:
+            return
+        seen["last"] = seconds
+        seen["threads"].update(threads(pid))
+        seen["rss"] = max(seen["rss"], peak_kb(pid))
+        mw = draw_mw()
+        if mw is not None:
+            seen["mw"].append(mw)
+
+    rc, wall, log, stopped = run(emulator, video, work, cycles, "IOCHECK /A", IOCHECK, outdir, TIMEOUT, watch)
+    if stopped:
+        r.line("SKIP", "finished", "stopped with Select+Start")
+        return None, True
+    result = read(work / "c" / "IOCHECK.TXT")
+    r.line("PASS" if result and rc is not None else "FAIL", "finished", f"{how_it_ended(rc)}, {wall:.0f} s, IOCHECK.TXT {'written' if result else 'missing'}")
+    use = sorted(((t / TICK, n) for n, t in seen["threads"].values()), reverse=True)
+    r.line("INFO", "cpu", f"{100 * sum(u for u, _ in use) / wall:.0f}% of one core over the run" + "".join(f", {n} {100 * u / wall:.0f}%" for u, n in use[:3]))
+    r.line("INFO", "memory peak", f"{seen['rss']} kB")
+    if seen["mw"]:
+        r.line("INFO", "battery draw", f"{sum(seen['mw']) / len(seen['mw']):.0f} mW mean over {len(seen['mw'])} readings")
     else:
         r.line("SKIP", "battery draw", "unplug the charger to measure it")
-    for text in result.splitlines():
-        if RESULT_LINES.match(text):
-            r.raw("INFO iocheck: " + " ".join(text.split()))
+    if emulator == "staging":
+        r.line("INFO", "sound underruns logged", str(log.count("underrun occurred")))
+    summary = None
+    if result:
+        shutil.copy(work / "c" / "IOCHECK.TXT", outdir / f"IOCHECK-{name}.TXT")
+        for text in result.splitlines():
+            if RESULT_LINES.match(text):
+                r.raw("INFO iocheck: " + " ".join(text.split()))
+        rows = [(int(m.group(1)), int(m.group(2))) for m in (BENCH_ROW.match(x) for x in result.splitlines()) if m]
+        if rows:
+            clocks, frames = [c for c, _ in rows], [f for _, f in rows]
+            summary = (min(clocks), max(clocks), min(frames), max(frames), wall)
+            r.line("INFO", "real time", f"{'kept' if min(clocks) >= KEPT else 'FELL BEHIND'}: clock {min(clocks)} to {max(clocks)}%, "
+                                        f"{min(frames)} to {max(frames)} frames a second over {len(rows)} sound loads")
+    return summary, False
+
+
+def long_names(r, video, outdir):
+    """Staging's long file name calls, with the mounted folder on the card this report goes to."""
+    work = outdir / "lfn"
+    code, steps = lfntest.build()
+    rc, _wall, _log, stopped = run("staging", video, work, 3000, "LFNTEST.COM", {"LFNTEST.COM": code}, outdir, 90, lfn=True)
+    try:
+        results = lfntest.parse((work / "c" / "R.BIN").read_bytes(), steps)
+    except OSError:
+        results = {}
+    wrong = lfntest.check(results, work / "c") if results else ["no results"]
+    if results and len(results) != len(steps):
+        wrong.append(f"{len(results)} of {len(steps)} calls answered")
+    if wrong:
+        r.line("FAIL", "long file names", f"{len(wrong)} wrong ({how_it_ended(rc)}): " + "; ".join(wrong[:4]))
+    else:
+        r.line("PASS", "long file names", f"all {len(steps)} calls answered as DOSBox-X answers them, and the folder is as left")
+    return stopped
 
 
 def data_folder():
@@ -341,191 +302,69 @@ def data_folder():
     return Path.home() / APP
 
 
-def made(folder, name):
-    """Has the DOS program made this file? (Its case on the card is the emulator's business.)"""
-    try:
-        return any(n.upper() == name for n in os.listdir(folder))
-    except OSError:
-        return False
-
-
-def cpu_seconds(pid):
-    """(the main thread's, every thread's, {tid: (name, seconds)}) CPU time so far."""
-    seen = threads(pid)
-    return (seen.get(pid, ("", 0))[1] / TICK, sum(t for _, t in seen.values()) / TICK,
-            {tid: (name, t / TICK) for tid, (name, t) in seen.items()})
-
-
-def snapshot(box, timed):
-    """Ask the emulator's timers for their totals now (patches/timing.patch). Never of an emulator without them: the signal would end it."""
-    if timed:
-        try:
-            box.send_signal(signal.SIGUSR1)
-        except OSError:
-            pass
-
-
-def snapshots(log):
-    """Every block of timer totals in an emulator's log: [{stage: (ns, calls)}]."""
-    out, now = [], None
-    for line in log.splitlines():
-        words = line.split()
-        if words[:1] != ["r3time"]:
-            continue
-        if words[1] == "snapshot":
-            now = {}
-        elif words[1] == "end":
-            if now:
-                out.append(now)
-            now = None
-        elif now is not None and len(words) == 4:
-            now[words[1]] = (int(words[2]), int(words[3]))
-    return out
-
-
-def report_time(r, name, before, after, seconds, per):
-    """The main thread's time by stage, in ms per `per`: lines are part of events, the frame's end part of lines, mixing part of ticks."""
-    def ms(stage):
-        return (after.get(stage, (0, 0))[0] - before.get(stage, (0, 0))[0]) / 1e6 / seconds
-
-    def calls(stage):
-        return (after.get(stage, (0, 0))[1] - before.get(stage, (0, 0))[1]) / seconds
-
-    rest = ms("line") - ms("convert") - ms("render") - ms("frameend")
-    r.line("INFO", f"time {name} screen", f"{ms('line'):.0f} ms per {per} in {calls('line'):.0f} line events: convert {ms('convert'):.0f}, "
-                                          f"compare and copy {ms('render'):.0f}, frame end {ms('frameend'):.0f} (upload {ms('upload'):.0f}, "
-                                          f"present {ms('present'):.0f}, {calls('present'):.0f} presents), the rest of the line events {rest:.0f}")
-    r.line("INFO", f"time {name} other", f"other timed events {ms('events') - ms('line'):.0f} ({calls('events'):.0f} calls), ticks {ms('tick'):.0f} "
-                                         f"(mixing {ms('mixer'):.0f}), processor {ms('cpu'):.0f} ({calls('cpu'):.0f} entries), host events {ms('host'):.0f}, "
-                                         f"asleep {ms('sleep'):.0f}")
-
-
-def run_probe(name, what, core, cycles, video, outdir):
-    """(None or a reason it gave no figures, figures, stopped by the person). figures: wall, main and all CPU seconds, underruns."""
-    work = outdir / name
-    cdrive = work / "c"
-    cdrive.mkdir(parents=True)
-    (cdrive / "PROBE.COM").write_bytes(probe.probe(ticks=TICKS, **what))
-    (work / "dosbox.conf").write_text(conf(core, cycles, video, cdrive, "PROBE.COM", SETTINGS.get(name)))
-    timed = name not in UNTIMED
-    env = dict(os.environ, XDG_CONFIG_HOME=str(outdir / "config"))
-    if timed:
-        env["R3I6NOS_TIMING"] = "1"
-    libs = str(ROOT / "lib")
-    env["LD_LIBRARY_PATH"] = libs + (":" + env["LD_LIBRARY_PATH"] if env.get("LD_LIBRARY_PATH") else "")
-    start = end = None
-    with open(work / "dosbox.log", "wb") as log:
-        began = time.monotonic()
-        box = subprocess.Popen([str(BOX), "-conf", str(work / "dosbox.conf")], cwd=work, env=env, stdout=log, stderr=subprocess.STDOUT,
-                               start_new_session=True)
-        quitter, quitlog = None, work / "portquit.log"
-        tool = ENV("R3I6NOS_PORTQUIT") or "/usr/local/bin/r3i6nos-portquit"
-        if os.access(tool, os.X_OK):
-            with open(quitlog, "wb") as q:
-                quitter = subprocess.Popen([tool, str(box.pid)], stdout=q, stderr=q)
-        while box.poll() is None and time.monotonic() - began < PROBE_TIMEOUT:
-            if start is None and made(cdrive, "BEGIN.TMP"):
-                start = (time.monotonic(), *cpu_seconds(box.pid))
-                snapshot(box, timed)
-            if start and end is None and made(cdrive, "END.TMP"):
-                end = (time.monotonic(), *cpu_seconds(box.pid))
-                snapshot(box, timed)
-            time.sleep(0.05)
-        if box.poll() is None:
-            try:
-                os.killpg(box.pid, signal.SIGKILL)
-                box.wait(timeout=10)
-            except (OSError, subprocess.TimeoutExpired):
-                pass
-        if quitter:
-            quitter.kill()
-            quitter.wait()
-    stopped = "Select+Start held" in read(work / "portquit.log")
-    underruns = read(work / "dosbox.log").count("underrun occurred")
-    if not (start and end) or end[2] < start[2]:
-        return f"no figures: {how_it_ended(box.returncode)}, BEGIN {'seen' if start else 'missing'}", None, stopped
-    others = sorted(((s - start[3].get(tid, ("", 0))[1], n) for tid, (n, s) in end[3].items() if tid != box.pid), reverse=True)[:3]
-    return None, (end[0] - start[0], end[1] - start[1], end[2] - start[2], underruns, others), stopped
-
-
-def report_probe(r, name, what, core, cycles, renderer, why, figures):
-    if why:
-        r.line("FAIL", f"probe {name}", why)
-        return
-    wall, main_cpu, all_cpu, underruns, others = figures
-    dos = TICKS / probe.RATE
-    r.line("INFO", f"probe {name}", f"speed {min(100, 100 * dos / wall):.0f}% ({dos:.1f} s of DOS time in {wall:.1f} s), "
-                                    f"dosbox thread {1000 * main_cpu / dos:.0f} ms and all threads {1000 * all_cpu / dos:.0f} ms of CPU a DOS second, "
-                                    f"{underruns} underruns, core={core} cycles={cycles} renderer={renderer}"
-                                    + "".join(f", {n} {1000 * s / dos:.0f} ms" for s, n in others if s >= 0.005))
-
-
 def main():
     top = data_folder()
     stamp = time.strftime("%Y%m%d-%H%M%S")
     outdir = top / f"run-{stamp}"
     outdir.mkdir(parents=True, exist_ok=True)
     r = Report(outdir / "r36s-report.txt")
-    r.raw("# DOSBox Staging spike on r3i6nos (docs/DOS-APPS.md)")
+    r.raw("# DOSBox Staging against DOSBox-X on r3i6nos (docs/DOS-APPS.md)")
     r.raw("== build ==")
     for text in read(ROOT / "SOURCE", "unknown").splitlines():
         r.line("INFO", "source", text)
     r.line("INFO", "date", stamp)
     r.line("INFO", "kernel", read(PROC / "version", "unknown")[:80])
     wanted = [p for p in (ENV("R3I6NOS_DOSSPIKE_PASSES") or "").split(",") if p]
-    video, stopped = None, False
-    chosen = [p for p in PROBES if not wanted or p[0] in wanted]
-    if chosen:
-        r.raw("== probes (one thing at a time; CPU time per second of DOS time) ==")
-    for name, what, core, cycles, renderer in chosen:
-        print(f"dosbox-spike: probe {name}", flush=True)
-        pick = VIDEO[0]                                # the one that opened a window on the unit
-        if renderer:
-            pick = (renderer, pick[1], renderer, pick[3])
-        why, figures, stopped = run_probe(name, what, core, cycles, pick, outdir)
-        if stopped:
-            r.line("SKIP", f"probe {name}", "stopped with Select+Start")
-            break
-        report_probe(r, name, what, core, cycles, pick[2], why, figures)
-        taken = snapshots(read(outdir / name / "dosbox.log"))
-        if figures and name not in UNTIMED:
-            if len(taken) >= 2:
-                report_time(r, name, taken[0], taken[1], TICKS / probe.RATE, "DOS second")
-            else:
-                r.line("FAIL", f"time {name}", f"{len(taken)} timer snapshots, 2 wanted")
-        shutil.rmtree(outdir / "config", ignore_errors=True)
-    for name, core, cycles in [p for p in PASSES if not wanted or p[0] in wanted]:
-        if stopped:
-            break
-        r.raw(f"== pass {name} (core={core}, cycles={cycles}) ==")
-        print(f"dosbox-spike: pass {name}", flush=True)
-        choices = [video] if video else VIDEO
-        for i, choice in enumerate(choices):
-            label = name if i == 0 else f"{name}-{choice[0]}"
-            rc, wall, samples, log, stopped = run_pass(label, core, cycles, choice, outdir, name.endswith("-rt"))
-            result = read(outdir / label / "c" / "IOCHECK.TXT")
-            if not result and not stopped and wall < 30 and any(s in log for s in VIDEO_FAIL):
-                why = next((x for x in log.splitlines() if any(s in x for s in VIDEO_FAIL)), "")
-                r.line("FAIL" if i == len(choices) - 1 else "INFO", f"video {choice[0]}", why[-160:] or "no window")
+    video = {}                                             # emulator: the way of asking for a window that gave figures
+    probes, passes, stopped = {}, {}, False
+
+    r.raw("== probes (CPU time per second of DOS time, measured from outside) ==")
+    for base, what, cycles in PROBES:
+        for emulator in ("staging", "x"):
+            name = base if emulator == "staging" else "x-" + base
+            if stopped or (wanted and name not in wanted):
                 continue
-            if not video:
-                r.line("INFO", "video", f"{choice[0]} (output {choice[1]}, renderer {choice[2]}, mouse {choice[3]})")
-            if result:
-                video = choice
-                shutil.copy(outdir / label / "c" / "IOCHECK.TXT", outdir / f"IOCHECK-{name}.TXT")
-            for text in log.splitlines():
-                if re.search(r"DISPLAY: Initialised|SDL: version|dynrec|SDL: Using|ABORT|MIXER: Negotiated|Signal: ", text):
-                    r.raw("INFO dosbox: " + text.split("| ", 1)[-1][:200])
-            r.line("INFO", "sound underruns logged", str(log.count("underrun occurred")))
+            print(f"dosbox-spike: probe {name}", flush=True)
+            choices = [video[emulator]] if emulator in video else VIDEO[emulator]
+            for i, choice in enumerate(choices):
+                figures, why, stopped = run_probe(emulator, choice, name if i == 0 else f"{name}-{choice[0]}", what, cycles, outdir)
+                if figures or stopped:
+                    break
+                r.line("INFO", f"video {emulator} {choice[0]}", why)
             if stopped:
-                r.line("SKIP", "finished", "stopped with Select+Start")
+                r.line("SKIP", f"probe {name}", "stopped with Select+Start")
+            elif not figures:
+                r.line("FAIL", f"probe {name}", why)
             else:
-                report_pass(r, name, rc, wall, samples, result)
-                taken = snapshots(log)
-                if taken:
-                    report_time(r, name, {}, taken[-1], wall, "second of the run")
-            break
-        shutil.rmtree(outdir / "config", ignore_errors=True)
+                if emulator not in video:
+                    video[emulator] = choice
+                    r.line("INFO", f"video {emulator}", choice[0])
+                probes[(emulator, base)] = figures
+                r.line("INFO", f"probe {name}", f"speed {figures[0]:.0f}%, main thread {figures[1]:.0f} ms and all threads {figures[2]:.0f} ms "
+                                                f"of CPU a DOS second, cycles {cycles}")
+
+    if not stopped and (not wanted or "lfn" in wanted):
+        r.raw("== long file names (DOSBox Staging, [dos] r3_lfn) ==")
+        stopped = long_names(r, video.get("staging", VIDEO["staging"][0]), outdir)
+
+    for cycles in PASS_CYCLES:
+        for emulator in ("staging", "x"):
+            name = f"{emulator}-{cycles}"
+            if stopped or (wanted and name not in wanted):
+                continue
+            r.raw(f"== IO Checker, {NAMES[emulator]}, cycles {cycles} ==")
+            print(f"dosbox-spike: IO Checker {name}", flush=True)
+            passes[(emulator, cycles)], stopped = run_pass(r, emulator, video.get(emulator, VIDEO[emulator][0]), name, cycles, outdir)
+
+    r.raw("== DOSBox Staging -> DOSBox-X ==")
+    for base, _what, _cycles in PROBES:
+        a, b = probes.get(("staging", base)), probes.get(("x", base))
+        if a and b:
+            r.line("INFO", f"compare {base}", f"speed {a[0]:.0f} -> {b[0]:.0f}%, main thread {a[1]:.0f} -> {b[1]:.0f} ms, all threads {a[2]:.0f} -> {b[2]:.0f} ms")
+    for cycles in PASS_CYCLES:
+        a, b = passes.get(("staging", cycles)), passes.get(("x", cycles))
+        if a and b:
+            r.line("INFO", f"compare IO Checker {cycles}", f"clock {a[0]}-{a[1]} -> {b[0]}-{b[1]}%, frames {a[2]}-{a[3]} -> {b[2]}-{b[3]}, run {a[4]:.0f} -> {b[4]:.0f} s")
     r.raw("== summary ==")
     r.raw(" ".join(f"{k} {v}" for k, v in sorted(r.counts.items())))
     r.raw("end")
