@@ -1,0 +1,136 @@
+#!/bin/bash
+# r3i6nos-run-dos <program folder | program.exe | program.com | program.bat>
+# r3i6nos-run-dos --version
+# Runs a DOS program with the DOSBox Staging in this package (docs/DOS-APPS.md). No root, no mount. The folder is the program's C:.
+#
+# In a folder the program is: the one named in r3i6nos-run.txt (its first line, with any arguments); else the .EXE named as the folder;
+# else the only .EXE; else RUN.BAT, START.BAT or GO.BAT; else the only program there. A folder may also hold r3i6nos-dos.conf (DOSBox
+# settings that replace the runtime's, e.g. [cpu] cycles) and r3i6nos-pad.txt (pad buttons as other keys). The program writes where it
+# is, on the card. Select and Start held for two seconds leave.
+set -u
+die() { echo "r3i6nos-run-dos: $*" >&2; exit 2; }
+HERE="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+RT="${R3I6NOS_DOS_RT:-$HERE/lib/r3i6nos-runtimes/dos}"
+export LD_LIBRARY_PATH="$RT/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+if [ "${1:-}" = "--version" ]; then exec "$RT/dosbox" --version; fi
+[ -n "${1:-}" ] || die "usage: r3i6nos-run-dos <program folder | program.exe | program.com | program.bat>"
+target="$1"
+[ -e "$target" ] || die "$target does not exist"
+
+pick() {  # <folder>: the program to start in it, or nothing
+    local dir="$1" name f stem
+    if [ -f "$dir/r3i6nos-run.txt" ]; then
+        head -n 1 "$dir/r3i6nos-run.txt" | tr -d '\r'
+        return
+    fi
+    name="$(basename "$(cd "$dir" && pwd)")"
+    name="$(printf '%s' "${name%.idos}" | tr '[:upper:]' '[:lower:]' | tr -d ' _-')"
+    shopt -s nullglob nocaseglob
+    local exes=("$dir"/*.exe) all=("$dir"/*.exe "$dir"/*.com "$dir"/*.bat)
+    shopt -u nullglob nocaseglob
+    for f in "${exes[@]+"${exes[@]}"}"; do
+        stem="$(basename "$f")"
+        if [ "$(printf '%s' "${stem%.*}" | tr '[:upper:]' '[:lower:]' | tr -d ' _-')" = "$name" ]; then basename "$f"; return; fi
+    done
+    if [ "${#exes[@]}" -eq 1 ]; then basename "${exes[0]}"; return; fi
+    for stem in run start go; do
+        for f in "${all[@]+"${all[@]}"}"; do
+            if [ "$(basename "$f" | tr '[:upper:]' '[:lower:]')" = "$stem.bat" ]; then basename "$f"; return; fi
+        done
+    done
+    if [ "${#all[@]}" -eq 1 ]; then basename "${all[0]}"; fi
+}
+
+if [ -d "$target" ]; then
+    dir="$(cd "$target" && pwd)"
+    program="$(pick "$dir")"
+    [ -n "$program" ] || die "which program in $target? Name it in a file r3i6nos-run.txt there (first line, e.g. GAME.EXE)"
+else
+    dir="$(cd "$(dirname "$target")" && pwd)"
+    program="$(basename "$target")"
+fi
+first="${program%% *}"
+printf '%s' "$first" | grep -q -i -E '^[^ ."*+,/:;<=>?\|]{1,8}(\.(exe|com|bat))?$' || die "$first is not a DOS program name (up to 8 characters and .EXE, .COM or .BAT)"
+there() {  # <name>: the folder has that program, with or without its .exe, .com or .bat, in any case
+    local want f have
+    want="$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')"
+    for f in "$dir"/*; do
+        have="$(basename "$f" | tr '[:upper:]' '[:lower:]')"
+        case "$have" in "$want"|"$want".exe|"$want".com|"$want".bat) [ -f "$f" ] && return 0 ;; esac
+    done
+    return 1
+}
+there "$first" || die "$first is not in $dir (a name with spaces is not a DOS name)"
+case "$dir" in *\"*) die "the folder's name has a quote in it" ;; esac
+
+work="$(mktemp -d "${TMPDIR:-/tmp}/r3i6nos-dos.XXXXXX")" || die "no temporary folder"
+trap 'rm -rf "$work"' EXIT
+# the runtime's settings: measured on the unit (docs/DOS-APPS.md)
+cat > "$work/runtime.conf" <<'CONF'
+[sdl]
+fullscreen = true
+output = texturenb
+texture_renderer = opengles2
+[dosbox]
+machine = svga_s3
+memsize = 16
+r3_partial_upload = true
+[dos]
+r3_lfn = true
+[cpu]
+core = dynamic
+cycles = 8000
+[sblaster]
+sbtype = sb16
+sbbase = 220
+irq = 7
+dma = 1
+hdma = 5
+oplmode = auto
+r3_fast_opl = true
+[speaker]
+lpt_dac = disney
+[gus]
+gus = true
+gusbase = 240
+gusirq = 5
+gusdma = 3
+ultradir = C:\ULTRASND
+[mouse]
+mouse_capture = onstart
+[joystick]
+joysticktype = disabled
+CONF
+printf '[autoexec]\n@echo off\nmount c "%s"\nc:\n%s\nexit\n' "$dir" "$program" > "$work/start.conf"
+conf=(-conf "$work/runtime.conf")
+if [ -f "$dir/r3i6nos-dos.conf" ]; then conf+=(-conf "$dir/r3i6nos-dos.conf"); fi
+conf+=(-conf "$work/start.conf")
+export R3I6NOS_PAD=1
+if [ -f "$dir/r3i6nos-pad.txt" ]; then export R3I6NOS_PAD_MAP="$dir/r3i6nos-pad.txt"; fi
+export XDG_CONFIG_HOME="${R3I6NOS_DOS_CONFIG:-${HOME:-$work}/.config/r3i6nos-dos}"
+mkdir -p "$XDG_CONFIG_HOME" 2>/dev/null || XDG_CONFIG_HOME="$work"
+echo "r3i6nos-run-dos: $program in $dir"
+
+# DOSBox is started from the work folder, so that a dosbox.conf in the program's folder (made for other hosts) is not picked up
+cd "$work" || die "cannot enter $work"
+"$RT/dosbox" --noprimaryconf --nolocalconf "${conf[@]}" &
+child=$!
+trap 'kill "$child" 2>/dev/null; rm -rf "$work"' TERM INT
+# real-time priority for the sound thread only (docs/SOUND.md; a refusal is normal): the menu's programs are allowed up to 20
+(
+    i=0
+    while [ "$i" -lt 20 ] && kill -0 "$child" 2>/dev/null; do
+        sleep 0.5
+        i=$((i + 1))
+        for t in /proc/"$child"/task/*; do
+            case "$(cat "$t/comm" 2>/dev/null)" in
+                SDLAudio*)
+                    if chrt -f -p 10 "${t##*/}" 2>/dev/null; then echo "r3i6nos-run-dos: sound thread at real-time priority"; fi
+                    exit 0 ;;
+            esac
+        done
+    done
+) &
+wait "$child"
+rc=$?
+exit "$rc"

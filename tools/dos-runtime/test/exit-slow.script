@@ -1,0 +1,3 @@
+# the same, late enough for an emulated CPU to have started the program
+150000 button 12 1
+150050 button 13 1

@@ -1,0 +1,36 @@
+diff --git a/src/gui/meson.build b/src/gui/meson.build
+index 8c75bc1..425c86d 100644
+--- a/src/gui/meson.build
++++ b/src/gui/meson.build
+@@ -3,6 +3,7 @@ libgui_sources = files(
+     'render_scalers.cpp',
+     'sdl_mapper.cpp',
+     'sdlmain.cpp',
++    'r3_pad.cpp',
+     'shader_manager.cpp',
+ )
+ 
+diff --git a/src/gui/sdlmain.cpp b/src/gui/sdlmain.cpp
+index 53fcef3..a0f6c6b 100644
+--- a/src/gui/sdlmain.cpp
++++ b/src/gui/sdlmain.cpp
+@@ -23,6 +23,7 @@
+ #include <cstdlib>
+ #include <cstring>
+ #include <vector>
++#include "r3_pad.h"
+ #include "render_scalers.h"
+ #include "../hardware/r3_linecache.h"
+ #include "dosbox.h"
+@@ -3910,7 +3911,11 @@ bool GFX_Events()
+ 		MAPPER_UpdateJoysticks();
+ 	}
+ #endif
++	r3_pad_tick(); // r3i6nos
+ 	while (SDL_PollEvent(&event)) {
++		if (r3_pad_event(event)) {
++			continue;
++		}
+ #if C_DEBUG
+ 		if (is_debugger_event(event)) {
+ 			pdc_event_queue.push(event);

@@ -1,8 +1,9 @@
 # r3i6nos's changes to DOSBox Staging 0.81.2 (GPL-2.0-or-later, as the files they change)
 
-Applied by `scripts/build-dosbox-spike.sh` to the pinned commit: `r3i6nos.patch` (`git apply`), then `import-dbopl.py`, which copies
-`dbopl.cpp` and `dbopl.h` from DOSBox 0.74-3's pinned source (never kept here) and adds a wrapper. Both changes are off unless the
-config turns them on. Why: `docs/DOS-APPS.md`, "the speed plan".
+Applied by `scripts/build-dos-runtime.sh` to the pinned commit: `r3i6nos.patch` (`git apply`), then `import-dbopl.py`, which copies
+`dbopl.cpp` and `dbopl.h` from DOSBox 0.74-3's pinned source (never kept here) and adds a wrapper, then `lfn.patch` and `pad.patch` with
+the `r3_*` files. Every change is off unless the config (or, for the pad, the environment) turns it on; the runtime turns on all but the
+line cache. Why: `docs/DOS-APPS.md`, "the speed plan".
 
 | Setting | Does | Checked (Docker, 2026-12-06) |
 |---|---|---|
@@ -20,3 +21,9 @@ DBOPL is less exact than Nuked; by ear is not checked. Nuked is what plays when 
 
 Not served: file information by handle, time conversion, making a short name (71A6h-71A8h); images, CDs and overlay drives; names outside
 ASCII; deleting by wildcard.
+
+## The pad (`pad.patch`, `r3_pad.cpp`, `r3_pad.h`)
+
+On with `R3I6NOS_PAD=1`: the R36S pad as keys and mouse, a stick as the mouse (DOSBox's mapper cannot), and Select + Start held to leave.
+The map is in `docs/DOS-APPS.md`, "The pad". Checked in Docker with a script of presses (`test/pad.script`) against a DOS program that
+records what it gets (`test/padtest.py`); **not yet run on a unit's pad**.

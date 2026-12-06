@@ -24,6 +24,13 @@ local ROOTS = {
       for _, n in ipairs(ls(path)) do local l = n:lower(); if l:match("%.ags$") or l:match("%.exe$") then return true end end
       return false
     end },
+  { dir = "DOS", type = "dos", valid = function(path, name, isdir, exists, ls)   -- a DOS program (docs/DOS-APPS.md): .exe, .com or .bat, or a folder holding one
+      local function program(n) n = n:lower(); return n:match("%.exe$") or n:match("%.com$") or n:match("%.bat$") end
+      if not isdir then return program(name) ~= nil end
+      if exists(path .. "/r3i6nos-run.txt") then return true end
+      for _, n in ipairs(ls(path)) do if program(n) then return true end end
+      return false
+    end },
   { dir = "Godot", type = "godot", valid = function(path, name, isdir, exists, ls)   -- an exported game: a .pck, or a folder that holds one
       if not isdir then return name:lower():match("%.pck$") ~= nil end
       for _, n in ipairs(ls(path)) do if n:lower():match("%.pck$") then return true end end
@@ -47,7 +54,7 @@ local function exists(path)
 end
 
 local function title(name)
-  return (name:gsub("%.love$", ""):gsub("%.pyxapp$", ""):gsub("%.pck$", ""):gsub("/$", ""):gsub("[_]+", " "))
+  return (name:gsub("%.love$", ""):gsub("%.pyxapp$", ""):gsub("%.pck$", ""):gsub("/$", ""):gsub("%.[Ii][Dd][Oo][Ss]$", ""):gsub("%.[Ee][Xx][Ee]$", ""):gsub("%.[Cc][Oo][Mm]$", ""):gsub("%.[Bb][Aa][Tt]$", ""):gsub("[_]+", " "))
 end
 
 --- Returns a sorted list of { title, type, target }.

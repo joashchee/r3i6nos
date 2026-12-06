@@ -908,7 +908,6 @@ Why: the font's drafts (section 43) are to be redrawn by the maintainer, and 677
 - [x] **A lighter OPL emulator** (2026-12-06, DBOPL behind `r3_fast_opl`, Nuked kept): same pitch and loudness; FM's cost nearly gone in Docker.
 - [x] **Measure both on the unit** (2026-12-06): the lighter FM saves about 250 ms of a core with 18 channels; the line cache gives 8% on a
   still screen and seems to slow IO Checker's busier screens: not to be turned on as built.
-- [ ] [S] **Judge the lighter FM by ear** (blocked on: the maintainer).
 - [x] **Run the timing spike on the unit** (2026-12-06): uploading the whole picture every frame is over half of a still 640x480 screen and
   nearly half of IO Checker's time.
 - [x] **Upload only changed rows, nothing when none changed** (2026-12-06, `r3_partial_upload`): exact in Docker.
@@ -920,16 +919,17 @@ Why: the font's drafts (section 43) are to be redrawn by the maintainer, and 677
   names pass on the unit's card. DOSBox-X hung the unit at an 800x600 mode.
 - [ ] [S] **Check Select+Start on the unit with the fixed `r3i6nos-portquit`** (it misread the pad's button list; blocked on: an image or
   system package with the fix, and the unit).
-- [ ] [M] **Link-time and profile-guided optimisation.**
+- [x] **The runtime package** (2026-12-06; `scripts/build-dos-runtime.sh`, `tools/dos-runtime/`, `docs/DOS-APPS.md`): DOSBox Staging with the
+  patches, `r3i6nos-run-dos`, `DOS/` folders in the menu, the pad as keys and mouse, a sample, a section in r3i6nos's report; the trial
+  spike is gone. Tested in Docker; **not run on a unit**.
+- [ ] [S] **Run it on the unit** (blocked on: the unit): IO Checker and the pad test, the pad by hand, Select + Start; until an image or
+  system package has the menu change, from the temporary menu entries of `scripts/build-dos-trial.sh`.
+- [ ] [S] **Remove the temporary menu entries** (`scripts/build-dos-trial.sh`, `tools/dos-runtime/trial/`; blocked on: an image with `DOS/`).
+- [ ] [S] **Judge the lighter FM by ear** (blocked on: the maintainer).
+- [ ] [M] **A faster build:** link-time and profile-guided optimisation, measured on the unit.
 - [ ] [L] **If still short: palette lookup on the GPU** for 256-colour VESA modes.
 - [ ] [L] **If still short: FM and drawing on other cores.**
-- [ ] [S] **For comparison, if the unit run calls for it: a package of Debian's DOSBox 0.74-3 over the SDL2 shim**: push to a unit, run IO Checker for DOS "Run every benchmark", keep `IOCHECK.TXT` (the run is blocked on a unit and the maintainer).
-- [ ] [M] **The DOSBox Staging package**: a build script pinned and hash-checked (the `iir` subproject too) like `tools/ffmpeg-min`, with its GPL
-  notice and source, and CI; then on a unit beside the stock spike (does it draw on KMSDRM; cycles, memory).
-- [ ] [S] **Launcher and menu:** a `DOS/` folder on a card, `run_app.sh` type `dos`, a generated `dosbox.conf` (640x480, no scaler, UltraSound on).
-- [ ] [S] **Pad to keys** (D-pad and buttons: arrows, Enter, Esc, F10, Ctrl+Q) and leaving through `r3i6nos-portquit`.
-- [ ] [M] **A stick as the mouse** (DOSBox has none: a published patch, or `/dev/uinput`, not known to work without root).
-- [ ] [M] **Report section, sample program and tests**, with the idle and working battery draw (blocked for figures on a unit).
+- [ ] [M] **The pad's missing pieces:** a virtual keyboard, and L2 + R2.
 
 ## 47. Performance: every port looks at the hardware (CLAUDE.md rule 19, maintainer's request 2026-12-05; `docs/PERFORMANCE.md`)
 - [x] **The rule and its checklist** (2026-12-05).

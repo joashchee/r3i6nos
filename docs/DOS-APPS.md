@@ -1,21 +1,81 @@
-# DOS apps on r3i6nos: what it would cost (research, 2026-12-05)
+# DOS apps on r3i6nos: the DOS runtime
 
-**Status: research. The maintainer gave the exception for a DOS runtime (2026-12-05; ROADMAP section 46). No runtime package is built and nothing has run on an R36S.**
+**Status (2026-12-06): the runtime package is built and tested in Docker; it has not yet run on an R36S.** Its parts were measured on a unit
+as trials (below). It is for **ansiapps' DOS apps**; the exception to "No emulators" (2026-12-05) allows this one DOS runtime, an optional
+package that is not in the image and ships no programs, games or sound patches.
 
-ansiapps now ships DOS programs (`ansiapps-dos`: IO Checker for DOS 0.4.1; the DOS kit is `ansiapps-packages/c/dos`). They are 32-bit
-protected-mode programs (Open Watcom, DOS/32A), draw VESA 640x480 in 256 colours, and use the UltraSound, OPL3, Sound Blaster, speaker
-and LPT sound. Touch is a mouse.
+## Using it
 
-## Recommendation
+1. `scripts/build-dos-runtime.sh` (Docker only) makes `build/runtimes/r3i6nos-runtime-dos.deb`. Put it in `native_deb/` on a card, or
+   `scripts/push-packages.sh UNIT build/runtimes/r3i6nos-runtime-dos.deb`.
+2. Put each program in its own folder in a card's `DOS/` folder (or a single `.exe`, `.com` or `.bat` there). It appears in the menu. The
+   folder is the program's `C:`; what the program saves is saved there.
+3. Which program in a folder starts: the first line of `r3i6nos-run.txt` there (with any arguments); else the `.EXE` named as the folder;
+   else the only `.EXE`; else `RUN.BAT`, `START.BAT` or `GO.BAT`; else the only program.
+4. Optional, in the folder: `r3i6nos-dos.conf` (DOSBox settings that replace the runtime's, for example `[cpu]` and `cycles = 12000`) and
+   `r3i6nos-pad.txt` (lines such as `x = space`). A `dosbox.conf` there is **not** read.
+5. **Select and Start held for two seconds leave** (the emulator does this itself; `r3i6nos-portquit` is there too). The launch log is
+   `r3i6nos/runtime-dos.log` on the data card.
 
-1. **Policy: decided** (2026-12-05). Running DOS programs means an emulator; the exception to "No emulators" is one DOS runtime, an
-   optional package (not in the image), no console emulators, no games or patches shipped.
-2. **[S] Spike with Debian's own DOSBox**, pushed to a unit with `scripts/push-packages.sh`. Run IO Checker, "Run every benchmark",
-   and keep `IOCHECK.TXT`. It replaces the estimate below with a measurement for very little work. Expect it to be too slow.
-3. **[M] Ship DOSBox Staging, built from source with its ARM64 recompiler**, packed like `tools/ffmpeg-min` and `tools/runtimes`. It
-   built without patches (below). Take it to the unit on the same visit as the stock spike, to compare.
-4. **Do not port the DOS kit to SDL2 yet.** Revisit when there is a DOS app that people want on the R36S for itself.
-5. Do not advertise R36S support on dos.ansiapps.com until a unit report exists.
+A sample, `tools/runtimes/samples/DOS/Pad_Test`, shows what the pad sends.
+
+## Before a new image (temporary)
+
+The menu lists `DOS/` folders only from this change on: an image or system package made before it does not. To try the runtime on such a
+unit, `scripts/build-dos-trial.sh` makes `build/dos-trial/card/` (the runtime, a menu entry each for the pad test and IO Checker for DOS,
+and their `DOS/` folders) to copy to the data card; the entries show as "DOS Pad Test" and "DOS IO Checker". Started in a clean Debian 12;
+**not yet on a unit**. To be removed once images have `DOS/`.
+
+## The pad
+
+Read inside the emulator (`patches/r3_pad.cpp`), by the buttons' raw numbers measured on the unit; it follows `docs/r3i6nos-mapping.md`
+where a DOS program allows.
+
+| Pad | The DOS program gets |
+|---|---|
+| D-pad; right stick (steps) | arrow keys; with **R1 held**: Page up and down, Home, End |
+| Left stick | the mouse (120 pixels a second at full, dead zone 0.35; three times that with R1) |
+| Select, Start; L3 | left mouse button, right mouse button; left button |
+| A, B, X, Y | Enter, Esc, Backspace, Tab |
+| L1 held, L2 held, R2 held | Alt, Shift, Ctrl |
+| **L1 + R1** | F10 (the menu in ansiapps' programs) |
+| R3, Fn | Space, F1 |
+| Select + Start held 2 s | leaves |
+
+Differences from the mapping: the mouse is always on (these programs are made for touch, which is a mouse), there is no virtual keyboard
+and no L2 + R2 contextual menu. Names for `r3i6nos-pad.txt`: `b a x y l1 r1 l2 r2 up down left right select start l3 r3 fn`; values: a key
+(`a`-`z`, `0`-`9`, `f1`-`f12`, `esc enter space tab backspace up down left right home end pgup pgdn insert delete lshift lctrl lalt minus
+equals comma period slash`), `mouse-left`, `mouse-right`, `mouse-middle`, `increase` or `none`.
+
+## What is in it
+
+DOSBox Staging 0.81.2 built for the Cortex-A35 with its ARM64 recompiler, `core=dynamic`, **8000 cycles**, UltraSound, Sound Blaster 16,
+OPL3 and LPT DAC on, with r3i6nos's patches (`tools/dos-runtime/patches/README.md`): only changed rows uploaded, classic DOSBox's lighter
+FM emulator, long file names (INT 21h AH=71h) and the pad. 320x200 programs are shown with DOSBox's aspect correction; 640x480 is shown
+pixel for pixel. DOSBox-X was compared on the unit and gave no gain.
+
+## Performance (CLAUDE.md rule 19)
+
+| Considered | Here | Figures (one R36S; sections below) |
+|---|---|---|
+| Real-time priority | **used**: the sound thread at `SCHED_FIFO` 10; never the emulation thread | no change in speed; never more underruns with it, the counts too small to prove a gain |
+| More cores and threads | **to try**: drawing and FM sit on the one busy thread while three cores idle | one thread at 82 to 99% of a core |
+| The CPU's instructions | **used**: `-mcpu=cortex-a35`, the ARM64 recompiler | recompiler about 4 times cheaper a cycle than the interpreter; `-march=native` died with SIGILL |
+| GPU | **used**: SDL's OpenGL ES renderer, only changed rows uploaded | upload of a still 640x480 screen 382 -> 2 ms a second; OpenGL ES saves 166 ms against software |
+| The same, further | **to try**: the palette lookup on the GPU | a screen whose every row changes still uploads 385 ms a second |
+| Video decoder, 2D engine | **not used**: nothing on r3i6nos can use them yet | |
+| Runtime and build | **to try**: link-time and profile-guided optimisation | |
+| Memory, storage | **used** as they are | peak about 190 MB |
+| Power | measured | 1.7 to 1.8 W while a program runs; a DOS program that polls keeps a core busy |
+
+What it reaches: IO Checker for DOS keeps real time at 8000 cycles on its lighter sound loads (97 to 100%), 84 to 89% on the two with the
+speaker and LPT DAC; a still 640x480 screen costs about 300 ms of a core a second. **Not covered:** a device report of its own beyond the
+runtimes section of r3i6nos's, a Rec demo, the hot-plug toast (as for the other runtimes), disk and CD images' long names.
+
+## How it came to this (the trials, 2026-12-05 and 06)
+
+The sections below are the research and the unit's measurements, in order; "spike" is the trial package they were made with, since replaced
+by this runtime.
 
 ## Options
 
@@ -362,25 +422,10 @@ stale is not recorded yet.
   also be why runtimes that hung on 2026-11-22 could not be left. Ports and runtimes need an image or system package with the fix.
 - By ear (the maintainer): cleaner than before, still noisy in the last three or four checks.
 
-## Work a shipped runtime needs, whichever emulator
-
-| Piece | Rating | Note |
-|---|---|---|
-| Tool package, launcher, generated `dosbox.conf` (640x480, no aspect correction or scaler, GUS on) | S | like `tools/runtimes/ags` |
-| Menu: a `DOS/` folder on a card, `run_app.sh` type `dos` | S | `menu/scan.lua` |
-| Pad: D-pad and buttons to keys (arrows, Enter, Esc, F10, Ctrl+Q) | S | DOSBox's mapper file |
-| Pad: a stick as the mouse | M | DOSBox does not do it; a patch (published, GPL) or `/dev/uinput` (not known to work without root) |
-| Leaving it | S | `r3i6nos-portquit`, as for ports |
-| Report section, sample, tests | M | IO Checker for DOS is most of the report |
-| From-source build and CI (options B, C) | M to L | |
-
 ## Not looked at
 
-- **Battery:** a DOS program polls the screen, so the emulator stays busy while idle. Likely far above the menu's draw; unmeasured.
-- Sound on the unit (latency, clicks), the Mali under SDL's renderer, how many third-party games are playable.
+- Sound on the unit by instrument: latency and clicks beyond the underruns DOSBox logs.
+- How many third-party DOS programs run; the runtime is made for ansiapps' own.
 - Newer DOSBox Staging releases than 0.81.2 (whether they build on Debian 12).
-- **Licences:** DOSBox, Staging and DOSBox-X are GPL-2.0-or-later: a separate package with its notice and source, as Solarus is. The kit's
-  "no GPL" rule is about what is linked into ansiapps programs; check the aggregation before a release (not legal advice).
-- **Option D detail:** the kit keeps DOS calls in `sys/` (`plat_dos.c`, 289 lines), but `sound/` writes chip registers, so a native
-  backend needs its own software UltraSound and an OPL3 core with an allowed licence. The work belongs to ansiapps-packages. IO
-  Checker for DOS itself is pointless natively: r3i6nos has an IO Checker.
+- **Licences:** DOSBox Staging and DBOPL are GPL-2.0-or-later: the package carries the notice, the source's commit and r3i6nos's changes.
+  The DOS kit's "no GPL" rule is about what is linked into ansiapps programs (not legal advice: check before a release).

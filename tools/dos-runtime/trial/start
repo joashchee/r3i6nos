@@ -1,0 +1,26 @@
+#!/bin/bash
+# TEMPORARY (docs/DOS-APPS.md, "Before a new image"): a menu entry that starts one DOS program with r3i6nos-run-dos, for a unit whose menu
+# does not list DOS/ folders yet. The package's name gives the folder: DOS_Pad_Test starts <card>/DOS/Pad_Test.
+# Overrides, for tests: R3I6NOS_DOS_CARDS (the cards, "/roms2 /roms"), R3I6NOS_DOS_NAME.
+set -u
+self="${R3I6NOS_DOS_NAME:-$(basename "$0")}"
+folder="${self#DOS_}"
+read -r -a cards <<<"${R3I6NOS_DOS_CARDS:-/roms2 /roms}"
+log=""
+for card in "${cards[@]}"; do
+    if [ -d "$card/r3i6nos" ] && [ -w "$card/r3i6nos" ]; then log="$card/r3i6nos/runtime-dos.log"; break; fi
+done
+if [ -z "$log" ]; then log="${TMPDIR:-/tmp}/runtime-dos.log"; fi
+{
+    echo "== $(date '+%Y-%m-%d %H:%M:%S') $self"
+    target=""
+    for card in "${cards[@]}"; do
+        if [ -d "$card/DOS/$folder" ]; then target="$card/DOS/$folder"; break; fi
+    done
+    if [ -z "$target" ]; then echo "no DOS/$folder folder on a card"; exit 1; fi
+    if ! command -v r3i6nos-run-dos >/dev/null 2>&1; then echo "r3i6nos-runtime-dos.deb is not installed (native_deb/ on a card)"; exit 1; fi
+    r3i6nos-run-dos "$target"
+    rc=$?
+    echo "== exit $rc"
+    exit "$rc"
+} >"$log" 2>&1

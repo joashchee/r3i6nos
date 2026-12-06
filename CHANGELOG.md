@@ -5,6 +5,7 @@ whenever a change lands, dated the day it was made.
 
 ## Unreleased
 
+- **The DOS runtime** (2026-12-06; `scripts/build-dos-runtime.sh`, `tools/dos-runtime/`, `docs/DOS-APPS.md`): `r3i6nos-runtime-dos.deb` runs programs in a card's `DOS/` folders with the pad as keys and mouse; the trial spike is replaced by it. Tested in Docker; not yet run on a unit.
 - **Fixed: Select+Start might not leave a port or game runtime** (2026-12-06; `r3i6nos-portquit`): the pad's button list was misread when the kernel printed a word of it short. Not yet run on a unit.
 - **DOSBox Staging against DOSBox-X on the R36S** (2026-12-06; `docs/DOS-APPS.md`): Staging used less CPU in every probe and stays; long file names pass on the unit; DOSBox-X hung the unit at an 800x600 mode.
 - **The DOSBox sound probes play a chord** (2026-12-06, the maintainer: unrelated pitches sounded like noise): every UltraSound voice and FM channel is a harmonic of 110 Hz. In the next spike build.

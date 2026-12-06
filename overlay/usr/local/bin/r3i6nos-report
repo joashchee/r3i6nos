@@ -464,7 +464,7 @@ def packages(r):
 
 
 def runtimes(r):
-    """== runtimes ==: the game-engine runtime packages (r3i6nos-runtime-pyxel, -renpy, -solarus, -ags, -godot; docs/RUNTIMES.md) and what the kernel says about them.
+    """== runtimes ==: the game-engine runtime packages (r3i6nos-runtime-pyxel, -renpy, -solarus, -ags, -godot, and -dos for DOS programs; docs/RUNTIMES.md, docs/DOS-APPS.md) and what the kernel says about them.
 
     Offline and windowless (the menu owns the screen while a report runs): every ELF in a runtime is linked (ldd) and none may miss a library, and each
     engine does one thing that needs no window (Pyxel imports, Ren'Py compiles a one-line script, Solarus answers -help, AGS and Godot answer --version), timed, with the peak memory of
@@ -505,7 +505,7 @@ def runtimes(r):
         r.line("INFO", "extracted portmaster runtimes", f"{st.get('extracted', '0')} in {st.get('cache', '?')}; {st.get('used', '?')}; {st.get('free', '?')} free")
     pkgs = sorted(APP_ROOT.glob("r3i6nos-runtime-*")) if APP_ROOT.is_dir() else []
     if not pkgs:
-        r.line("SKIP", "runtime packages", "none installed (r3i6nos-runtime-pyxel.deb, -renpy.deb, -solarus.deb, -ags.deb, -godot.deb into native_deb/ on a card, or scripts/push-packages.sh)")
+        r.line("SKIP", "runtime packages", "none installed (r3i6nos-runtime-pyxel.deb, -renpy.deb, -solarus.deb, -ags.deb, -godot.deb, -dos.deb into native_deb/ on a card, or scripts/push-packages.sh)")
         return
     for pkg in pkgs:
         name = pkg.name[len("r3i6nos-runtime-"):]
@@ -568,6 +568,11 @@ def runtimes(r):
                     p = subprocess.run([str(rt / "frt_3.6"), "--version"], capture_output=True, text=True, timeout=60, env=e)
                     # Godot's --version prints the version and exits 255 (found 2026-11-22: a unit report showed a false FAIL), so the version on stdout is the test, not the exit code
                     ok, why = bool(p.stdout.strip()), f"version {p.stdout.strip()}" if p.stdout.strip() else (p.stderr.strip().splitlines() or [f"no answer, exit {p.returncode}"])[-1]
+                elif name == "dos":
+                    e["LD_LIBRARY_PATH"] = str(rt / "lib")
+                    p = subprocess.run([str(rt / "dosbox"), "--version"], capture_output=True, text=True, timeout=60, env=e)
+                    said = (p.stdout + p.stderr).strip()
+                    ok, why = "dosbox" in said.lower(), (said.splitlines() or [f"no answer, exit {p.returncode}"])[0]
                 else:
                     r.line("SKIP", f"{name} smoke test", "no test for this runtime yet")
                     continue

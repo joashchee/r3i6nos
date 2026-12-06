@@ -7,6 +7,11 @@ the comparison is in ROADMAP section 33.)
 
 **Status (2026-11-19): built and tested in Debian 12 arm64 (Docker); not run on a real R36S.**
 
+## DOS programs
+
+A DOS runtime of the same kind (`r3i6nos-runtime-dos`, `r3i6nos-run-dos`, `DOS/` folders) is built from source with r3i6nos's changes
+by `scripts/build-dos-runtime.sh`: `docs/DOS-APPS.md`.
+
 ## What is here
 
 | Piece | Where |
