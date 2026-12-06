@@ -5,6 +5,8 @@ whenever a change lands, dated the day it was made.
 
 ## Unreleased
 
+- **Installer research** (2026-12-06; `docs/INSTALLER-RESEARCH.md`, ROADMAP section 7 "Card installer"): what ZyperOS Installer does (card safety, write order, authopen/pkexec/administrator, update mode, board picker, setup log) and what r3i6nos can take. Read only; nothing built or run.
+
 ## 0.3.0 (checkpoint 2026-12-06; includes the 0.2.0 work since 2026-12-03)
 
 - **DOS runtime: the printer-port sound works** (2026-12-06, from its first run on the R36S, where the pad and IO Checker for DOS worked): a plain 8-bit DAC is emulated instead of a Disney Sound Source. Heard on the unit; Select + Start leaves there too.
