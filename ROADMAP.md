@@ -921,9 +921,10 @@ Why: the font's drafts (section 43) are to be redrawn by the maintainer, and 677
   system package with the fix, and the unit).
 - [x] **The runtime package** (2026-12-06; `scripts/build-dos-runtime.sh`, `tools/dos-runtime/`, `docs/DOS-APPS.md`): DOSBox Staging with the
   patches, `r3i6nos-run-dos`, `DOS/` folders in the menu, the pad as keys and mouse, a sample, a section in r3i6nos's report; the trial
-  spike is gone. Tested in Docker; **not run on a unit**.
-- [ ] [S] **Run it on the unit** (blocked on: the unit): IO Checker and the pad test, the pad by hand, Select + Start; until an image or
-  system package has the menu change, from the temporary menu entries of `scripts/build-dos-trial.sh`.
+  spike is gone. Tested in Docker; run on a unit the same day (below).
+- [x] **Run it on the unit** (2026-12-06, from `scripts/build-dos-trial.sh`'s temporary menu entries): the pad, IO Checker for DOS, its sounds
+  including LPT (after the covox change) and leaving by Select + Start work.
+- [ ] [S] **The menu's own `DOS/` listing and the report section on the unit** (blocked on: a new image or system package, and the unit).
 - [ ] [S] **Remove the temporary menu entries** (`scripts/build-dos-trial.sh`, `tools/dos-runtime/trial/`; blocked on: an image with `DOS/`).
 - [ ] [S] **Judge the lighter FM by ear** (blocked on: the maintainer).
 - [ ] [M] **A faster build:** link-time and profile-guided optimisation, measured on the unit.

@@ -5,6 +5,7 @@ whenever a change lands, dated the day it was made.
 
 ## Unreleased
 
+- **DOS runtime: the printer-port sound works** (2026-12-06, from its first run on the R36S, where the pad and IO Checker for DOS worked): a plain 8-bit DAC is emulated instead of a Disney Sound Source. Heard on the unit; Select + Start leaves there too.
 - **The DOS runtime** (2026-12-06; `scripts/build-dos-runtime.sh`, `tools/dos-runtime/`, `docs/DOS-APPS.md`): `r3i6nos-runtime-dos.deb` runs programs in a card's `DOS/` folders with the pad as keys and mouse; the trial spike is replaced by it. Tested in Docker; not yet run on a unit.
 - **Fixed: Select+Start might not leave a port or game runtime** (2026-12-06; `r3i6nos-portquit`): the pad's button list was misread when the kernel printed a word of it short. Not yet run on a unit.
 - **DOSBox Staging against DOSBox-X on the R36S** (2026-12-06; `docs/DOS-APPS.md`): Staging used less CPU in every probe and stays; long file names pass on the unit; DOSBox-X hung the unit at an 800x600 mode.

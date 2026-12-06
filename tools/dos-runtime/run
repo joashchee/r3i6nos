@@ -89,7 +89,7 @@ hdma = 5
 oplmode = auto
 r3_fast_opl = true
 [speaker]
-lpt_dac = disney
+lpt_dac = covox
 [gus]
 gus = true
 gusbase = 240

@@ -1,7 +1,7 @@
 # DOS apps on r3i6nos: the DOS runtime
 
-**Status (2026-12-06): the runtime package is built and tested in Docker; it has not yet run on an R36S.** Its parts were measured on a unit
-as trials (below). It is for **ansiapps' DOS apps**; the exception to "No emulators" (2026-12-05) allows this one DOS runtime, an optional
+**Status (2026-12-06): the runtime package runs on an R36S** (from the temporary menu entries below): the pad, IO Checker for DOS, its
+sounds including LPT, and leaving by Select + Start (one unit). The menu's own `DOS/` listing has not run on one. It is for **ansiapps' DOS apps**; the exception to "No emulators" (2026-12-05) allows this one DOS runtime, an optional
 package that is not in the image and ships no programs, games or sound patches.
 
 ## Using it
@@ -18,6 +18,19 @@ package that is not in the image and ships no programs, games or sound patches.
    `r3i6nos/runtime-dos.log` on the data card.
 
 A sample, `tools/runtimes/samples/DOS/Pad_Test`, shows what the pad sends.
+
+## First run of the package on a unit (2026-12-06, from the temporary menu entries)
+
+- **The pad works:** the pad test recorded arrows, Enter, Esc, Backspace, Tab, Space, F1, F10, Page up and down, Home and End (with R1),
+  Shift (L2), Ctrl (R2), Alt (L1), both mouse buttons and the pointer moving. IO Checker for DOS works with it (the maintainer).
+- IO Checker's own sound questions: PC speaker, FM, Sound Blaster and UltraSound heard; MIDI silent (no synth is emulated); **LPT1
+  silent** because the runtime emulated a Disney Sound Source while the program writes plain 8-bit samples. Changed to `covox` (checked in
+  Docker: silent before, sound after); **heard on the unit in the next run** (the maintainer).
+- Its sound loads at 8000: up to 50 voices kept up (97%), 91% with PCM added, 84 and 80% with speaker and LPT: a few percent under the
+  last trial's, one hand-run each; why is not known.
+- "The sounds are not harmonic" (the maintainer): IO Checker's loads are chromatic by design (UltraSound every semitone from C3, FM from
+  C6); that is the program's choice, passed to `ansiapps-dos`.
+- **Select + Start held leaves** (the next run: the log says so, exit 0).
 
 ## Before a new image (temporary)
 
@@ -50,7 +63,8 @@ equals comma period slash`), `mouse-left`, `mouse-right`, `mouse-middle`, `incre
 ## What is in it
 
 DOSBox Staging 0.81.2 built for the Cortex-A35 with its ARM64 recompiler, `core=dynamic`, **8000 cycles**, UltraSound, Sound Blaster 16,
-OPL3 and LPT DAC on, with r3i6nos's patches (`tools/dos-runtime/patches/README.md`): only changed rows uploaded, classic DOSBox's lighter
+OPL3 and a plain 8-bit DAC on the printer port (`lpt_dac = covox`; a program wanting a Disney Sound Source says so in its
+`r3i6nos-dos.conf`), with r3i6nos's patches (`tools/dos-runtime/patches/README.md`): only changed rows uploaded, classic DOSBox's lighter
 FM emulator, long file names (INT 21h AH=71h) and the pad. 320x200 programs are shown with DOSBox's aspect correction; 640x480 is shown
 pixel for pixel. DOSBox-X was compared on the unit and gave no gain.
 

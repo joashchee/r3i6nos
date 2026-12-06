@@ -65,7 +65,7 @@ class Launcher(unittest.TestCase):
         done = self.run_dos(d)
         self.assertEqual(done.returncode, 0, done.stderr)
         out = done.stdout
-        for line in ("r3_partial_upload = true", "r3_lfn = true", "r3_fast_opl = true", "cycles = 8000", "texture_renderer = opengles2",
+        for line in ("r3_partial_upload = true", "r3_lfn = true", "r3_fast_opl = true", "lpt_dac = covox", "cycles = 8000", "texture_renderer = opengles2",
                      f'mount c "{d}"', "ARGS --noprimaryconf --nolocalconf", "ENV 1 None"):
             self.assertIn(line, out)
         self.assertNotIn("WRONG", out)                          # a dosbox.conf made for another host is not used
