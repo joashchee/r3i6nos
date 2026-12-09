@@ -24,6 +24,9 @@ step "ANSIapps Mono tables up to date (scripts/build_ansiapps_font.py reads the 
 if [ -d "${ANSIAPPS_MONO_DIR:-../ansiapps-mono-font}/fonts/10x20" ]; then python3 -I scripts/build_ansiapps_font.py --check || fail=1
 else echo "NOT RUN: the font's repository (ansiapps-mono-font, or \$ANSIAPPS_MONO_DIR) is not beside this checkout: the committed tables were not compared with it (tests/test_ansiapps_font.py still checks them against each other)"; fi
 
+step "theme/ mirrors the UI kit's r36s module (scripts/mirror-kit-theme.sh)"
+scripts/mirror-kit-theme.sh --check || fail=1
+
 step "screen mirror page up to date (scripts/mirror_page.template.html and the font)"
 python3 -I scripts/build_mirror_page.py --check || fail=1
 

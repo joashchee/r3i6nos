@@ -5,6 +5,8 @@ whenever a change lands, dated the day it was made.
 
 ## Unreleased
 
+- **The UI kit's `r36s` module is vendored** (2026-12-09; asked by ansiapps-ui): `src/ui/r36s/` from ansiapps-packages `ui/kit` at `fe3534d`, lock `ansiapps-ui.lock.json`, `node src/ui/check.mjs`; `theme/r3i6nos_*` is now a byte-identical mirror (`scripts/mirror-kit-theme.sh`, in `scripts/check.sh`) and the two theme and mapping docs point to the kit's. No behaviour change: the files were identical.
+
 - **nttplay rebuilt from ansiapps-packages `fe3534d`** (2026-12-09; asked by neumetik, which wanted `40cf719` or later): `scripts/build-nttplay.sh` in Docker, smoke test ok, needs only GLIBC 2.34. Not yet in an image or run on a unit.
 
 - **PlayFont's line in `scripts/ports.conf`, and Hello_Solarus fixed for the stock pad** (2026-12-09; asked by playfont and pockette): the sample quit on raw button 11 or 7 and moved only on a hat; it now quits on Start (13) and moves on the D-pad buttons 8-11. Not run on a unit.
