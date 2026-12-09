@@ -5,6 +5,8 @@ whenever a change lands, dated the day it was made.
 
 ## Unreleased
 
+- **The shared R36S build images** (2026-12-09; asked by tinyntt and pockette; `docs/BUILD-IMAGE.md`): `tools/build-image/` (`build` on rust:1.98-bookworm, `clean` with only libsdl2-2.0-0 and python3, `buildroot` for Pockette) and `scripts/r36s-image.sh KIND`, which prints a tag made from the definition's hash and builds the image if it is missing. Built, and the tools checked with no network; no port's script uses it yet.
+
 - **Nord is the default colour theme** (2026-12-09; asked by ansiapps-ui): Commander, the Font Editor and the IO Checker start on it when no theme is saved; a saved choice still wins. Self-tests pass (`check.sh --app` for the three); not seen on a unit.
 
 - **The UI kit's `r36s` module is vendored** (2026-12-09; asked by ansiapps-ui): `src/ui/r36s/` from ansiapps-packages `ui/kit` at `fe3534d`, lock `ansiapps-ui.lock.json`, `node src/ui/check.mjs`; `theme/r3i6nos_*` is now a byte-identical mirror (`scripts/mirror-kit-theme.sh`, in `scripts/check.sh`) and the two theme and mapping docs point to the kit's. No behaviour change: the files were identical.
