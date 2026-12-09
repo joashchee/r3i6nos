@@ -5,6 +5,10 @@ whenever a change lands, dated the day it was made.
 
 ## Unreleased
 
+- **nttplay rebuilt from ansiapps-packages `fe3534d`** (2026-12-09; asked by neumetik, which wanted `40cf719` or later): `scripts/build-nttplay.sh` in Docker, smoke test ok, needs only GLIBC 2.34. Not yet in an image or run on a unit.
+
+- **PlayFont's line in `scripts/ports.conf`, and Hello_Solarus fixed for the stock pad** (2026-12-09; asked by playfont and pockette): the sample quit on raw button 11 or 7 and moved only on a hat; it now quits on Start (13) and moves on the D-pad buttons 8-11. Not run on a unit.
+
 - **Refreshed against the ansiapps hub** (2026-12-08; ROADMAP section 48): **ANSIapps Mono is MIT since its 0.2.2** (r3i6nos still ships it as SIL OFL 1.1: a re-import is on the roadmap); Pockette found that the AGS engine in `r3i6nos-runtime-ags.deb` refuses games made with AGS 3.6.3, and asks for the mainline pad layout in the Lua theme and packages in the shared build image; PlayFont's `ports.conf` line is unblocked; nttplay is to be rebuilt from `ansiapps-packages` `0b8e3f7`; `r3i6nos-installer` exists, with the card-safety library built, and asks for a vendor-bundle step in `r3i6nos-setup`; the UI kit asks r3i6nos to vendor its `r36s` module and start on Nord. Docs only.
 - **Installer research** (2026-12-06; `docs/INSTALLER-RESEARCH.md`, ROADMAP section 7 "Card installer"): what ZyperOS Installer does (card safety, write order, authopen/pkexec/administrator, update mode, board picker, setup log) and what r3i6nos can take. Read only; nothing built or run.
 

@@ -528,7 +528,7 @@ Design finished 2026-11-11; nothing built. Answers to its section 8 first (they 
   python3 (apt inside builds times out). **Pockette also asks (2026-12-08)** for its Buildroot build: build-essential bc bzip2 cpio file git
   libncurses-dev patch perl python3 rsync unzip wget xz-utils, later an arm64 cross gcc, bison, flex, libssl-dev and device-tree-compiler. Then each app's own sessions move their build scripts; a build with no such script (CI, an older r3i6nos) still
   installs the packages itself. Done when the hub entry says `delivered tinyntt`.
-- [ ] [S] **PlayFont's line in `scripts/ports.conf`** (**unblocked 2026-12-08**: PlayFont's hub entry says its `.deb` builds, 0.3.4 at `27e7aa6`): `PlayFont|playfont|deb|r36s/build/pkg/PlayFont.deb|r36s/build-deb.sh`; then `scripts/build-ports.sh playfont` and the flashing test.
+- [x] **PlayFont's line in `scripts/ports.conf`** (added 2026-12-09; the build and flashing test are still to run) (**unblocked 2026-12-08**: PlayFont's hub entry says its `.deb` builds, 0.3.4 at `27e7aa6`): `PlayFont|playfont|deb|r36s/build/pkg/PlayFont.deb|r36s/build-deb.sh`; then `scripts/build-ports.sh playfont` and the flashing test.
 
 ## 26. R36S rules in this repo's own apps: what is left (audit 2026-11-12; CLAUDE.md rules 9 to 14)
 
@@ -556,7 +556,7 @@ The nine ports have the same section in their own `ROADMAP.md` (their last secti
   length, channels, loop and message. Self-tested with a fake nttplay. **Not in an image yet, untested on a unit.** No `.ape` in the test corpus.
   - [x] **Neumetik's `notices.py` fix is committed** (Neumetik `3c7ddb0`, 2026-12-02, level with its `origin/main` on this Mac; its `r36s/package/copyright`
     names ANSIapps Mono now; checked 2026-12-03).
-  - [ ] [S] **Rebuild nttplay from `ansiapps-packages` `0b8e3f7` or later** (asked by Neumetik in the hub, 2026-12-03, renewed 2026-12-08 for its 0.38.0;
+  - [x] **Rebuild nttplay from `ansiapps-packages` `0b8e3f7` or later** (done 2026-12-09: `scripts/build-nttplay.sh` built it at `fe3534d` in Docker, smoke test ok, 8.9 MB; the image and a unit run are still to do) (asked by Neumetik in the hub, 2026-12-03, renewed 2026-12-08 for its 0.38.0;
     nttplay's code is now `ansiapps-packages` `rust/nttplay`, which `scripts/build-nttplay.sh` already reads): the build here is
     0.33.1, which has no HE-AAC high band. 0.38.0 adds VGM chips (Sega PCM, RF5C68/164, MSM6258/6295, YM2610/B), XG effects, binary files refused as music text, and sound banks named. **Never 0.35.0** (parametric stereo was on; it stays off until legal review, and is not to be advertised; claim no
     patent clearance for SBR, HE-AAC, AAC-LC or Opus, and no mml2vgm compatibility). 0.34.0 adds WavPack, 0.36.0 VGM files: check what Commander should now
