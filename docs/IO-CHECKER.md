@@ -52,7 +52,7 @@ builds are **not** moved onto the mapping yet (the Lua theme has no reader or ma
 | Item | Does here |
 |---|---|
 | **About** | Name, `v<version> <commit> <date>` (the commit comes from `scripts/build_native_app.sh`; `dev` when built by hand), the font credit (ANSIapps Mono, SIL OFL 1.1), MIT, no network or telemetry. Any key closes. |
-| **Colour theme** | The theme picker (VGA Classic by default, the 13 bundled themes; moving shows the theme at once, A keeps it, B goes back). **The choice is saved** in `<app data folder>/settings.conf` (`theme=<name>`) and read at the next start. The video test patterns are pixels and do not change. |
+| **Colour theme** | The theme picker (Nord by default since 2026-12-09, VGA Classic a choice, the 13 bundled themes; moving shows the theme at once, A keeps it, B goes back). **The choice is saved** in `<app data folder>/settings.conf` (`theme=<name>`) and read at the next start. The video test patterns are pixels and do not change. |
 | **Device report** | The device report below. |
 | **Rec demo** | **Not built yet:** the item is there (rule 17: never missing), and answers "Rec demo is not built for IO Checker yet." (rule 11 is open for this app; ROADMAP section 39.) |
 | **Benchmark** | The Motion pattern for 4 s (the frame rate against the 55 fps goal, under 1% late frames), then the card tests (write, read and rename speeds); B cancels. Writes **`<app data folder>/benchmark-native.txt`** in the report grammar and shows the summary on the command line. |

@@ -5,6 +5,8 @@ whenever a change lands, dated the day it was made.
 
 ## Unreleased
 
+- **Nord is the default colour theme** (2026-12-09; asked by ansiapps-ui): Commander, the Font Editor and the IO Checker start on it when no theme is saved; a saved choice still wins. Self-tests pass (`check.sh --app` for the three); not seen on a unit.
+
 - **The UI kit's `r36s` module is vendored** (2026-12-09; asked by ansiapps-ui): `src/ui/r36s/` from ansiapps-packages `ui/kit` at `fe3534d`, lock `ansiapps-ui.lock.json`, `node src/ui/check.mjs`; `theme/r3i6nos_*` is now a byte-identical mirror (`scripts/mirror-kit-theme.sh`, in `scripts/check.sh`) and the two theme and mapping docs point to the kit's. No behaviour change: the files were identical.
 
 - **nttplay rebuilt from ansiapps-packages `fe3534d`** (2026-12-09; asked by neumetik, which wanted `40cf719` or later): `scripts/build-nttplay.sh` in Docker, smoke test ok, needs only GLIBC 2.34. Not yet in an image or run on a unit.

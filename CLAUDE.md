@@ -82,7 +82,7 @@ there). r3i6nos depends on ansiapps-packages (nttplay, nttview and the engines' 
    font's own; `docs/ANSIAPPS-MONO-FONT.md` is the guide and the policy), **64 columns by 24 rows** on the 640x480 screen, row 0 the reserved top bar, rows 1-20 the display view, rows 21-23
    the three-row command line (reply, prompt, status), list dialogs and their button rules as KlamANSI does them, only the 16 VGA colours in
    pairs that pass 4.5:1 (**a native app may offer true-colour themes instead, opt-in, as Commander does since 2026-11-16: slots 0-15 keep
-   their roles, every pair of every theme still passes 4.5:1, VGA Classic stays the default; `docs/R3I6NOS-ANSIAPPS-THEME.md`, "True colour"**), nothing scrolls. New apps, LÖVE or native, copy the menu's structure; an app that cannot follow it says why in its README.
+   their roles, every pair of every theme still passes 4.5:1, **Nord is the default** (the UI kit, maintainer 2026-12-03; Commander, Font Editor, IO Checker since 2026-12-09), VGA Classic stays a choice; `docs/R3I6NOS-ANSIAPPS-THEME.md`, "True colour"**), nothing scrolls. New apps, LÖVE or native, copy the menu's structure; an app that cannot follow it says why in its README.
    The font is SIL OFL 1.1 (Reserved Font Name "ANSIapps Mono"): keep `NOTICE`, `theme/font/ansiapps-mono/` (`OFL.txt`, `README.txt`) and the headers of the generated font files intact; never hand-edit them, change the font in its repository and re-run `scripts/build_ansiapps_font.py`.
 9. **Every R36S port has a device report** (`docs/DEVICE-REPORTS.md`): one action on the unit (an app's Start menu item
    **Device report** and a `--report` flag; a command-line tool's `<command>-report`, which Settings > Device reports starts)

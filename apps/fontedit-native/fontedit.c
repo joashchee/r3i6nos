@@ -126,9 +126,10 @@ static void settings_path(const App *a, char *out, size_t cap) { snprintf(out, c
 
 static void settings_load(App *a) {
     char path[PATH_MAX + 32], line[128];
+    { int nord = r3_theme_find("Nord"); a->theme = nord >= 0 ? nord : 0; } /* Nord is the default colour theme (the UI kit, 2026-12-03); a saved choice below replaces it */
     settings_path(a, path, sizeof path);
     FILE *f = fopen(path, "r");
-    if (!f) return;
+    if (!f) { r3_theme_apply(a->theme); return; }
     while (fgets(line, sizeof line, f)) {
         line[strcspn(line, "\r\n")] = 0;
         if (!strncmp(line, "theme=", 6)) { int t = r3_theme_find(line + 6); if (t >= 0) a->theme = t; }

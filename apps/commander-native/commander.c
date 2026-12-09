@@ -1248,10 +1248,10 @@ static void settings_path(char *out, size_t cap) {
     snprintf(out, cap, "%s/settings.conf", dir);
 }
 
-/* "theme=<name>", "file_colours=on|off" and "file_icons=on|off", one a line; anything else is ignored. Sets the palette. No file, or a name no theme has: the defaults. */
+/* "theme=<name>", "file_colours=on|off" and "file_icons=on|off", one a line; anything else is ignored. Sets the palette. No file, or a name no theme has: the defaults (Nord). */
 static void load_settings(App *a) {
     char path[PATH_MAX], line[256];
-    a->theme = 0;
+    { int nord = r3_theme_find("Nord"); a->theme = nord >= 0 ? nord : 0; } /* Nord is the default colour theme (the UI kit, 2026-12-03); a saved choice below replaces it */
     a->no_file_colors = 0;
     a->no_file_icons = 0;
     settings_path(path, sizeof path);
@@ -2867,10 +2867,10 @@ static void test_colour(const char *root) {
     FILE *f = fopen(conf, "w");
     if (f) { fputs("theme=No Such Theme\nfile_colours=on\njunk\n", f); fclose(f); }
     load_settings(&b);
-    CHECK(b.theme == 0 && b.no_file_colors == 0, "an unknown theme name in the file is the default");
+    CHECK(b.theme == r3_theme_find("Nord") && b.no_file_colors == 0, "an unknown theme name in the file is the default (Nord)");
     unlink(conf);
     load_settings(&b);
-    CHECK(b.theme == 0, "no file is the default");
+    CHECK(b.theme == r3_theme_find("Nord") && r3_pal[R3_BLACK] == (0xFF000000u | r3_themes[b.theme].vga[R3_BLACK]), "no file is the default (Nord), and it is applied");
     app_free(&b);
     app_free(&a);
     unsetenv("R3I6NOS_COMMANDER_CONF");

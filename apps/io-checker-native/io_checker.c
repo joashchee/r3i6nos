@@ -2143,9 +2143,10 @@ static void settings_path(char *out, size_t cap) {
 /* The saved colour theme (theme=<name>) in the app's data folder; a missing file or an unknown name leaves VGA Classic. */
 static void settings_load(App *a) {
     char path[PATH_MAX + 32], line[128];
+    { int nord = r3_theme_find("Nord"); a->theme = nord >= 0 ? nord : 0; } /* Nord is the default colour theme (the UI kit, 2026-12-03); a saved choice below replaces it */
     settings_path(path, sizeof path);
     FILE *f = fopen(path, "r");
-    if (!f) return;
+    if (!f) { r3_theme_apply(a->theme); return; }
     while (fgets(line, sizeof line, f)) {
         line[strcspn(line, "\r\n")] = 0;
         if (!strncmp(line, "theme=", 6)) { int t = r3_theme_find(line + 6); if (t >= 0) a->theme = t; }
@@ -3557,6 +3558,9 @@ static int selftest_logic(void) {
             app_init(b);
             settings_load(b);
             CHECK(b->theme == 2, "the theme is saved in the data folder and read back");
+            { char sp[PATH_MAX]; settings_path(sp, sizeof sp); unlink(sp); }
+            settings_load(b);
+            CHECK(b->theme == r3_theme_find("Nord"), "with no saved choice the theme is Nord");
             free(b);
             r3_theme_apply(0); a->theme = 0;
             unsetenv("R3I6NOS_APP_DATA");
