@@ -149,7 +149,7 @@ M.INSTRUCTIONS = {
     "  from the battery. Stop the mirror when you are done.",
     "- A Rec demo is not mirrored: start it only after you",
     "  stop the mirror, so the unit's full power goes to it.",
-    "- Pictures (Commander's picture viewer, video) show as",
+    "- Pictures (NTTFiles's picture viewer, video) show as",
     "  the text around them for now.",
     "- One cable to a computer that also powers the unit (the",
     "  USB port acting as a network card) is not built yet.",

@@ -31,7 +31,7 @@ export SDL_NOMOUSE=1
 # 1900bb3e4b4800000011000000010000 (bus 0x19 host, the name's CRC bb3e, vendor 0x484b, product 0x1100, version 0x0100), 17 buttons,
 # 4 axes, 0 hats. SDL's own database maps that pad differently (Select, Start and Fn wrong), and a mapping given here replaces it.
 # The second line is the same pad with the CRC zeroed, as SDL before 2.26 builds the GUID (an app bundling an older SDL) and as
-# 2.26 falls back to. UNTESTED: that an app using SDL's gamepad API then sees these buttons (the checkers and Commander read raw ones).
+# 2.26 falls back to. UNTESTED: that an app using SDL's gamepad API then sees these buttons (the checkers and NTTFiles read raw ones).
 R36S_PAD="a:b1,b:b0,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,dpup:b8,dpdown:b9,dpleft:b10,dpright:b11,back:b12,start:b13,leftstick:b14,rightstick:b15,guide:b16,leftx:a0,lefty:a1,rightx:a2,righty:a3,platform:Linux,"
 export SDL_GAMECONTROLLERCONFIG="${SDL_GAMECONTROLLERCONFIG:-1900bb3e4b4800000011000000010000,R36S GO-Super Gamepad,$R36S_PAD
 190000004b4800000011000000010000,R36S GO-Super Gamepad,$R36S_PAD}"

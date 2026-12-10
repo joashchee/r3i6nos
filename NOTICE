@@ -33,7 +33,7 @@ ffmpeg and x264 (tools/ffmpeg-min/; built by scripts/build-ffmpeg-min.sh; intend
   Source: those two tarballs and the configure flags in tools/ffmpeg-min/build.sh. Changed: nothing (no patches). Any image that ships the binary
   must carry the GPL text and this offer of the source.
 
-libarchive-tools (Debian 12's bsdtar 3.6.2 and libarchive13, installed by scripts/build_rootfs.sh; Commander spawns bsdtar for archive members)
+libarchive-tools (Debian 12's bsdtar 3.6.2 and libarchive13, installed by scripts/build_rootfs.sh; NTTFiles spawns bsdtar for archive members)
   Licence: BSD-2-Clause (libarchive, (c) Tim Kientzle and contributors; parts of its source are public domain or under other BSD-style terms, as its
   copyright file in /usr/share/doc/libarchive13 and /usr/share/doc/libarchive-tools says). Changed: nothing; the Debian package is used as it is.
 

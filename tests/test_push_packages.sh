@@ -27,7 +27,7 @@ unset R3I6NOS_UNIT
 mkdir -p "$T/ports/klamansi/r36s/build/pkg" "$T/ports/tinyntt/r36s/build/pkg" "$T/native"
 printf 'a' > "$T/ports/klamansi/r36s/build/pkg/KlamANSI.deb"
 printf 'bb' > "$T/ports/tinyntt/r36s/build/pkg/TinyNTT.deb"
-printf 'ccc' > "$T/native/Commander.deb"
+printf 'ccc' > "$T/native/NTTFiles.deb"
 run() { : > "$T/log"; scripts/push-packages.sh "$@" 2>&1 < /dev/null || true; }
 status() { scripts/push-packages.sh "$@" > /dev/null 2>&1 < /dev/null; echo $?; }
 log() { cat "$T/log"; }
@@ -37,7 +37,7 @@ out="$(run -n 192.168.1.50)"
 has "$out" "To loveos@192.168.1.50:" "default user"
 has "$out" "KlamANSI.deb" "port build found"
 has "$out" "TinyNTT.deb" "second port found"
-has "$out" "Commander.deb" "this repo's native build"
+has "$out" "NTTFiles.deb" "this repo's native build"
 has "$out" "Not pushed (no local build)" "missing ones are said"
 has "$out" "Neumetik" "a port with no build is named"
 has "$out" "(dry run: nothing sent)" "dry run"
@@ -63,7 +63,7 @@ hasnt "$L" "--card" "no card unless asked"
 out="$(R3I6NOS_UNIT=10.1.1.1 run --yes --card system)"
 L="$(log)"
 [ "$(grep -c '^scp' <<<"$L")" = 3 ] || fail "three builds, three copies: $L"
-has "$L" "loveos@10.1.1.1:inbox/Commander.deb" "the unit from R3I6NOS_UNIT"
+has "$L" "loveos@10.1.1.1:inbox/NTTFiles.deb" "the unit from R3I6NOS_UNIT"
 has "$L" "r3i6nos-pkg install --inbox --yes --card system" "the card is passed on"
 
 # LÖVE apps: the runtime from the folder, sent to its own inbox folder, installed with install-love per runtime
@@ -94,7 +94,7 @@ run --yes --runtime 11.5 10.1.1.1 "$T/Game.love" > /dev/null
 has "$(log)" "inbox/love-11.5/Game.love" "--runtime names it"
 [ "$(status 10.1.1.1 --runtime 13 "$T/Game.love")" = 2 ] || fail "a bad runtime is a usage error"
 # mixed: both kinds, both installs
-run --yes 10.1.1.1 "$T/native/Commander.deb" "$T/love/Love 11.5/IO_Checker.love" > /dev/null
+run --yes 10.1.1.1 "$T/native/NTTFiles.deb" "$T/love/Love 11.5/IO_Checker.love" > /dev/null
 L="$(log)"
 has "$L" "r3i6nos-pkg install --inbox --yes" "the .deb install"
 has "$L" "install-love --runtime 11.5" "and the LÖVE install"
@@ -114,10 +114,10 @@ has "$(log)" "r3i6nos-pkg remove --yes TinyNTT" "--yes goes on"
 [ "$(status 10.1.1.1 extra --yes)" = 2 ] || fail "a second unit is refused"
 [ "$(status --yes 10.1.1.1 "$T/nothing.deb")" = 2 ] || fail "a missing file is refused"
 touch "$T/fail-ssh"
-out="$(run --yes 10.1.1.1 "$T/native/Commander.deb")"
+out="$(run --yes 10.1.1.1 "$T/native/NTTFiles.deb")"
 has "$out" "could not reach" "an unreachable unit is said, with what to check"
 rm "$T/fail-ssh"; touch "$T/fail-scp"
-out="$(run --yes 10.1.1.1 "$T/native/Commander.deb")"
+out="$(run --yes 10.1.1.1 "$T/native/NTTFiles.deb")"
 has "$out" "copying" "a failed copy stops before anything installs"
 hasnt "$(log)" "install --inbox" "nothing is installed after a failed copy"
 rm "$T/fail-scp"

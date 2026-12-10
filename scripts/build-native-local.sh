@@ -1,7 +1,7 @@
 #!/bin/bash
 # scripts/build-native-local.sh <app-dir under apps/> [--no-smoke]
 #
-# Builds one of this repo's native apps (C and SDL2) for the R36S on this computer, the way scripts/build-commander.sh builds Commander but for any
+# Builds one of this repo's native apps (C and SDL2) for the R36S on this computer, for any
 # app with an app.conf: build/native/<NAME>.deb (arm64, Debian 12). Needs only Docker (Colima on an Apple chip). The work is
 # scripts/build_native_app.sh run as root in debian:bookworm (arm64), so the binary links against Bookworm's SDL2 and glibc, the R36S rootfs's own.
 #

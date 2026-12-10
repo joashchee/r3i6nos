@@ -54,10 +54,34 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [io-checker-native, commander-native]
+        app: [io-checker-native]
     uses: ./.github/workflows/native-app.yml
     with:
       app: ${{ matrix.app }}
+
+  nttfiles:
+    # The file manager, in its own repository (joashchee/nttfiles): checked out beside this one's theme/ (its font tables) and cross-compiled and
+    # smoke-tested by its own package script. PACKAGES_TOKEN must be able to read it if it is private. NOT RUN YET: never through GitHub.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          repository: joashchee/nttfiles
+          token: ${{ secrets.PACKAGES_TOKEN || github.token }}
+          path: nttfiles
+
+      - name: Build and smoke test NTTFiles.deb (arm64, Debian 12)
+        run: |
+          docker run --rm -v "$PWD/nttfiles":/src -v "$PWD":/r3i6nos:ro -w /src debian:bookworm r36s/package/build-deb.sh /r3i6nos --smoke
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: native-nttfiles-arm64
+          path: nttfiles/r36s/build/pkg/NTTFiles.deb
+          retention-days: 7
 
   portmaster:
     # PortMaster (MIT, third-party), packed for testing (docs/PORTMASTER.md): the pinned release zip is fetched, checked against its sha256 and
@@ -78,7 +102,7 @@ jobs:
           retention-days: 7
 
   ffmpeg:
-    # The minimal ffmpeg (tools/ffmpeg-min/README.md): Commander's Play and Picture tabs and Rec demo's encode. Built natively in a Debian 12 arm64
+    # The minimal ffmpeg (tools/ffmpeg-min/README.md): NTTFiles's Play and Picture tabs and Rec demo's encode. Built natively in a Debian 12 arm64
     # container, which also decodes and encodes with it and compares the bytes with Debian's own ffmpeg (tools/ffmpeg-min/build.sh). GPL-2.0-or-later.
     # Cached on everything that goes into it, so only an edit rebuilds it. Needs an arm64 runner (variable R3I6NOS_ARM_RUNNER overrides the label);
     # on an x86 runner it runs under qemu, which works but takes much longer, hence the timeout. NOT RUN YET: this job has never been through GitHub.
@@ -118,7 +142,7 @@ jobs:
           retention-days: 7
 
   rootfs:
-    needs: [love, native, portmaster, ffmpeg]
+    needs: [love, native, nttfiles, portmaster, ffmpeg]
     # Build the rootfs with whatever runtimes were built, so a failing 12.0 does
     # not hide the rest. The run is still red: the love job failed.
     if: ${{ !cancelled() }}
@@ -211,7 +235,7 @@ jobs:
           echo "3c4bf8f895bfa54beb486c8d1218112771ecfc5ac3be1036851ef41568212e03  vendor/quickjs-2024-01-13.tar.xz" | sha256sum -c -
       - name: Fast checks first
         run: |
-          sudo apt-get install -y shellcheck luajit libsdl2-dev alsa-utils xz-utils zstd   # test_asound_conf.py; test_unpack.sh
+          sudo apt-get install -y shellcheck luajit libsdl2-dev alsa-utils xz-utils zstd   # test_asound_conf.py
           scripts/check.sh
 
       - name: Build rootfs
@@ -226,12 +250,12 @@ jobs:
           done
 
       - name: Smoke test the native apps under qemu
-        # Dummy video: proves the arm64 binaries run against the rootfs's SDL2 (Commander also runs its own file tests
+        # Dummy video: proves the arm64 binaries run against the rootfs's SDL2 (NTTFiles also runs its own file tests
         # in a temporary folder), not that they draw on the panel or see a pad.
         run: |
           D=build/rootfs/opt/loveos/defaults/native_deb
           scripts/smoke_native.sh build/rootfs "$D/IO_Checker_Native.deb" io-checker-native
-          scripts/smoke_native.sh build/rootfs "$D/Commander.deb" commander
+          scripts/smoke_native.sh build/rootfs "$D/NTTFiles.deb" nttfiles
 
       - name: Smoke test ffmpeg under qemu
         # The binary in the rootfs runs against the rootfs's own libc, decodes and encodes: not that it is fast enough on the unit.
@@ -284,11 +308,11 @@ jobs:
           sudo test -x $R/usr/bin/mount -o -x $R/bin/mount
           # by number: the runner's own uid 1000 is "runner", so a name would be the host's, not the rootfs's
           test "$(sudo stat -c %u $R/opt/loveos/bin)" = 1000
-          # the built-in default apps: only native debs (Commander, the native IO Checker, PortMaster); no LÖVE app (the LÖVE runtimes are checked below)
+          # the built-in default apps: only native debs (NTTFiles, the native IO Checker, PortMaster); no LÖVE app (the LÖVE runtimes are checked below)
           sudo test -z "$(sudo find "$R/opt/loveos/defaults/Love 11.5" "$R/opt/loveos/defaults/Love 12.0" -type f)"
           sudo test -f "$R/opt/loveos/defaults/native_deb/PortMaster.deb"
           sudo test -f "$R/opt/loveos/defaults/native_deb/IO_Checker_Native.deb"
-          sudo test -f "$R/opt/loveos/defaults/native_deb/Commander.deb"
+          sudo test -f "$R/opt/loveos/defaults/native_deb/NTTFiles.deb"
           sudo grep -q '^loveos:x:1000:' $R/etc/passwd
           sudo grep -q '^root:!' $R/etc/shadow
           sudo find $R/usr/share/doc -name copyright | head -3

@@ -1,6 +1,6 @@
 # Where an app keeps its data: the data card first, and one place only
 
-Status: **rule and design, 2026-11-17** (maintainer's request; CLAUDE.md rule 16). **The engine `r3i6nos-appdata` and the C frontend `theme/r3i6nos_appdata.h` are built, and Commander and the native IO Checker call it (2026-11-17, below); the Lua frontend `theme/r3i6nos_appdata.lua` is built and tested under luajit but no LÖVE app calls it yet; the other apps' calls and the menu's part are not.** Nothing has run on a unit. Roadmap: section 30. It finishes storage step 2 (`docs/STORAGE.md`: `R3I6NOS_APP_DATA`).
+Status: **rule and design, 2026-11-17** (maintainer's request; CLAUDE.md rule 16). **The engine `r3i6nos-appdata` and the C frontend `theme/r3i6nos_appdata.h` are built, and NTTFiles and the native IO Checker call it (2026-11-17, below); the Lua frontend `theme/r3i6nos_appdata.lua` is built and tested under luajit but no LÖVE app calls it yet; the other apps' calls and the menu's part are not.** Nothing has run on a unit. Roadmap: section 30. It finishes storage step 2 (`docs/STORAGE.md`: `R3I6NOS_APP_DATA`).
 
 ## Why
 
@@ -39,7 +39,7 @@ Let **D** be `<data card>/<App>/` and **S** be `<system card>/<App>/`. "Has data
 
 A list dialog in the theme, default **Not now** (the safest button, as the format dialog's No):
 
-> Move Commander's data to the data card?  1.2 GB in 340 files. The system card can then stay out.
+> Move NTTFiles's data to the data card?  1.2 GB in 340 files. The system card can then stay out.
 > **Move all** · Keep on the system card · Not now
 
 - **Move all:** copy, verify, then delete from S (below). The app waits behind a progress bar (step, bar, time, rule 11's bar) and only starts its work when it is done.
@@ -48,7 +48,7 @@ A list dialog in the theme, default **Not now** (the safest button, as the forma
 
 ### Offer to merge (data in both)
 
-> Commander has data on both cards: 1.2 GB on the system card, 3.4 GB on the data card.  12 files are on both and differ.
+> NTTFiles has data on both cards: 1.2 GB on the system card, 3.4 GB on the data card.  12 files are on both and differ.
 > **Merge into the data card** (recommended) · Merge into the system card · Not now
 
 - Until merged, the app uses **D** (the data card's copy) and S is left alone, so an unmerged state can never write to both. A change in S since the last launch is shown as "1 file newer on the system card" in the dialog.
@@ -61,7 +61,7 @@ One engine does all of it (`r3i6nos-appdata move|merge`, Python stdlib, as `love
 
 1. **Plan first:** count files and bytes, check **free space on the target with a 5% reserve**, refuse a name the target filesystem cannot hold (a name differing only by case on exFAT, a name over 255 bytes, a symlink or special file on exFAT: those are listed and skipped, never lost, because they stay in the source), and refuse below **20% battery when not charging**.
 2. **Copy, then verify, then delete the source file**: each file is copied to `<name>.r3i6nos-part`, `fsync`ed, compared by size and SHA-256 against the source, renamed into place, and only then is the source file deleted. A file that fails verification is retried once, then left in the source and reported.
-3. **A journal** (`<target>/<App>/.r3i6nos-merge.json`, rewritten by rename) records what is done, so a power-cut or a card pulled out resumes at the next launch with "Finish moving Commander's data?". Partial files are never taken for real ones (`.r3i6nos-part`).
+3. **A journal** (`<target>/<App>/.r3i6nos-merge.json`, rewritten by rename) records what is done, so a power-cut or a card pulled out resumes at the next launch with "Finish moving NTTFiles's data?". Partial files are never taken for real ones (`.r3i6nos-part`).
 4. **Only the app's own folder** `<App>/` is ever touched on either card. Nothing else is read for deletion, and an `<App>` name with `/`, `..` or a leading dot is refused.
 5. **B cancels** between files; what is done stays done and the journal says where it stopped.
 6. When S's folder is empty at the end, it is removed. A one-line `MOVED-TO-DATA-CARD.txt` is not left: the app's own check is how the next launch knows.
@@ -102,15 +102,15 @@ What it does beyond the design above: an empty folder in the source is kept (mad
 
 Not built: the C and Lua frontends (`theme/r3i6nos_appdata.h`, `.lua`: the dialogs and the progress bar), `DATA_DIR` in `app.conf`, the menu greying an app whose card is out, Settings > Storage, and every app's call. **Untested on the unit**, including whether the cards file is what this reads at that moment and how long 1 GB takes on each card.
 
-## Built: the C frontend and Commander (2026-11-17)
+## Built: the C frontend and NTTFiles (2026-11-17)
 
-**`theme/r3i6nos_appdata.h`** (header only; includes the theme and the toast; `_GNU_SOURCE` first): `r3_appdata_init(&data, "Commander", &ui)` asks the engine (`state`), shows the question in the theme when there is one (a framed box of text over a list, **default Not now**, A chooses, B is Not now; Quit is the default for "Needs the data card"), runs the move or merge behind a progress box (the step, the bar, `n of N files`, the time; **B stops it between files**, the engine finishes at the next launch), tells the person why when it failed, then asks the engine again for the folder and exports it as `$R3I6NOS_APP_DATA` (and the data card's root as `$R3I6NOS_DATA_CARD`) after telling the engine where the app now keeps its data (`used`). `r3_appdata_quiet` is the same with no dialog, for `--report`, `--rec-demo` and the viewer. A caller that already set `$R3I6NOS_APP_DATA` is obeyed; no engine (a laptop, an old image) means the old place and a notice, so the app still works. The hot-plug toast keeps showing during the dialogs and eats its key. The dialogs wait by napping 20 ms, not `SDL_WaitEventTimeout`, which wakes about 920 times a second under KMSDRM (`docs/POWER.md`).
+**`theme/r3i6nos_appdata.h`** (header only; includes the theme and the toast; `_GNU_SOURCE` first): `r3_appdata_init(&data, "NTTFiles", &ui)` asks the engine (`state`), shows the question in the theme when there is one (a framed box of text over a list, **default Not now**, A chooses, B is Not now; Quit is the default for "Needs the data card"), runs the move or merge behind a progress box (the step, the bar, `n of N files`, the time; **B stops it between files**, the engine finishes at the next launch), tells the person why when it failed, then asks the engine again for the folder and exports it as `$R3I6NOS_APP_DATA` (and the data card's root as `$R3I6NOS_DATA_CARD`) after telling the engine where the app now keeps its data (`used`). `r3_appdata_quiet` is the same with no dialog, for `--report`, `--rec-demo` and the viewer. A caller that already set `$R3I6NOS_APP_DATA` is obeyed; no engine (a laptop, an old image) means the old place and a notice, so the app still works. The hot-plug toast keeps showing during the dialogs and eats its key. The dialogs wait by napping 20 ms, not `SDL_WaitEventTimeout`, which wakes about 920 times a second under KMSDRM (`docs/POWER.md`).
 
 **`tests/test_appdata.c`** (in `scripts/check.sh`; needs python3 for the real engine): the preset and no-engine cases, no data anywhere, quiet never moving, the move offer's wording and default, B, Move all (the file really on the data card, gone from the system card, a progress screen shown), settled afterwards, Keep and not asked again, the merge offer's wording and the conflict count, merging into either card, Don't ask again, Needs the data card (Quit, then the system card), a full data card and an unsupported filesystem (a notice and no dialog), a failing engine (its reason shown), and **B during the work** (against a fake slow engine that handles SIGTERM). Passed under clang on a Mac and gcc in Debian 12 arm64.
 
-**Commander** (`apps/commander-native/commander.c`): the splash (rule 12, no build line yet) shows first, then `r3_appdata_init` (`--report` and `--view` use `r3_appdata_quiet`), then `app_init` and the settings load, so `settings.conf` is read from the folder that was chosen; `--report` writes `r36s-report.txt` there; `--selftest` sets `$R3I6NOS_APP_DATA` to a throwaway folder. Run against fake cards under SDL's dummy driver: `--report` wrote into the data card's `Commander/` with no dialog; a normal start with nothing anywhere settled on the data card and recorded it; with data on the system card it stopped at the question. A notice (a full or read-only data card) shows on the reply line.
+**NTTFiles** (`src/nttfiles.c in the nttfiles repository`): the splash (rule 12, no build line yet) shows first, then `r3_appdata_init` (`--report` and `--view` use `r3_appdata_quiet`), then `app_init` and the settings load, so `settings.conf` is read from the folder that was chosen; `--report` writes `r36s-report.txt` there; `--selftest` sets `$R3I6NOS_APP_DATA` to a throwaway folder. Run against fake cards under SDL's dummy driver: `--report` wrote into the data card's `NTTFiles/` with no dialog; a normal start with nothing anywhere settled on the data card and recorded it; with data on the system card it stopped at the question. A notice (a full or read-only data card) shows on the reply line.
 
-Not done at that time: the Lua frontend, the IO Checker, every other app's call, `DATA_DIR` in `app.conf`, the menu greying an app whose card is out, Settings > Storage, Commander's Rec demo (it has none yet: rule 11) and its own build line on the splash. **None of it has run on a unit**: the dialogs on the panel, the pad's buttons in them, and whether the cards file is ready when an app starts.
+Not done at that time: the Lua frontend, the IO Checker, every other app's call, `DATA_DIR` in `app.conf`, the menu greying an app whose card is out, Settings > Storage, NTTFiles's Rec demo (it has none yet: rule 11) and its own build line on the splash. **None of it has run on a unit**: the dialogs on the panel, the pad's buttons in them, and whether the cards file is ready when an app starts.
 
 ## Built: the Lua frontend and the native IO Checker (2026-11-17)
 

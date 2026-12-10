@@ -52,11 +52,13 @@ cp "$SRC/test-corpus.kan" "$out/test-corpus.kan"
 "${EXTRA[@]}" love "$SRC/hello-love" "$out/hello.love"
 "${EXTRA[@]}" deb "$SRC/tool/r3i6nos-test-hello" "$out/r3i6nos-test-tool.deb"
 
-step "Commander: one file of every format its viewer reads (Debian 12 container)"
+NTTFILES="${NTTFILES_DIR:-$REPO/../nttfiles}"
+[ -f "$NTTFILES/src/nttfiles.c" ] || die "needs the NTTFiles checkout at $NTTFILES (set NTTFILES_DIR)"
+step "NTTFiles: one file of every format its viewer reads (Debian 12 container)"
 # the container's output goes under the repository (build/, gitignored): Colima shares the home folder with its VM, not $TMPDIR
 cfout="$REPO/build/corpus-formats"
 rm -rf "$cfout"; mkdir -p "$cfout"
-docker run --rm --platform linux/arm64 -v "$REPO":/src:ro -v "$cfout":/out -w /src debian:bookworm scripts/corpus_formats_in_docker.sh /out
+docker run --rm --platform linux/arm64 -v "$REPO":/src:ro -v "$(cd "$NTTFILES" && pwd)":/nttfiles:ro -e NTTFILES_DIR=/nttfiles -v "$cfout":/out -w /src debian:bookworm scripts/corpus_formats_in_docker.sh /out
 mv "$cfout/_registry.json" "$work/registry.json"
 cp -R "$cfout"/. "$out"/
 rm -rf "$cfout"

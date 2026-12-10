@@ -23,7 +23,7 @@ mirror needs, ROADMAP section 28, docs/SCREEN-MIRROR.md; read-only, from /proc a
 saved settings (whether the Wi-Fi network, time zone, clock, sound levels and battery history are kept on the data card, what the last sync did, how each item
 compares with the card's copy, who can read the Wi-Fi key there; r3i6nos-persist, docs/SAVED-SETTINGS.md),
 video hardware (the VPU and RGA as the kernel shows them: device tree, /dev nodes, modules loaded, on disk or never autoloaded, userspace libraries, the DRAM size and type clues;
-read-only, no root) and video decode (how fast the CPU decodes a synthetic H.264 clip at 240p, 360p, 480p and 720p the way Commander's player asks ffmpeg, with a goal for 480p;
+read-only, no root) and video decode (how fast the CPU decodes a synthetic H.264 clip at 240p, 360p, 480p and 720p the way NTTFiles's player asks ffmpeg, with a goal for 480p;
 docs/VIDEO-DECODE.md, ROADMAP section 35).
 
 Standard library only. Overrides, for tests: R3I6NOS_ETC (/etc), R3I6NOS_PROC (/proc), R3I6NOS_SYS (/sys), R3I6NOS_DEV (/dev),
@@ -1487,7 +1487,7 @@ def timed_run(cmd, stdin_frames=None):
 
 
 def video_decode(r):
-    """== video decode ==: how fast the CPU decodes H.264 at the sizes the apps could play, the way Commander's player asks ffmpeg (scaled to 640x400, BGRA, 30 fps)."""
+    """== video decode ==: how fast the CPU decodes H.264 at the sizes the apps could play, the way NTTFiles's player asks ffmpeg (scaled to 640x400, BGRA, 30 fps)."""
     r.step("software video decode")
     r.section("video decode")
     run_k = setup_run()

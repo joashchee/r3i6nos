@@ -6,12 +6,12 @@
 #
 #   the ports beside this repo (scripts/ports.conf: KlamANSI, Neumetik, Composer, Painter, Animator, Crunchy, Chordica, TinyNTT, Hydrolik, FM1-NTT, FM1-NTT Firmware Pack, NoCoGaMa),
 #   each with its own `r36s/build-deb.sh` (or `scripts/build.sh`) run in its repo; and this repo's own apps:
-#   Commander and the IO Checker (native, `scripts/build-native-local.sh`; LÖVE, `scripts/build_love_app.sh`).
+#   NTTFiles (`scripts/build-nttfiles.sh`), the IO Checker (native, `scripts/build-native-local.sh`; LÖVE, `scripts/build_love_app.sh`).
 #
 #   scripts/build-ports.sh                  build what is missing or out of date, skip what is fresh
 #   scripts/build-ports.sh --all            build everything, fresh or not
 #   scripts/build-ports.sh --list           say what is fresh, out of date or missing; build nothing
-#   scripts/build-ports.sh tinyntt commander   only these (an id from --list; a name works too)
+#   scripts/build-ports.sh tinyntt nttfiles   only these (an id from --list; a name works too)
 #   scripts/build-ports.sh -v               show each build's output as it runs (default: a log in build/ports-logs/<id>.log, its tail on a failure)
 #
 # "Out of date": a file of the port (what git tracks or would track in its repo) is newer than its build, or, for a .deb, a file in this repo's
@@ -46,8 +46,8 @@ done
 ITEMS=()
 add_item() { ITEMS+=("$1|$2|$3|$4|$5|$6|$7"); }
 
-add_item commander "Commander (native)" "$REPO" "scripts/build-native-local.sh commander-native" docker \
-    "$REPO/build/native/Commander.deb" "dir:$REPO/apps/commander-native;dir:$REPO/theme;dir:$REPO/scripts/build_native_app.sh"
+add_item nttfiles "NTTFiles" "$REPO" "scripts/build-nttfiles.sh" docker \
+    "$REPO/build/native/NTTFiles.deb" "git:$PORTS_ROOT/nttfiles;dir:$REPO/theme/font"
 add_item io-checker-native "IO Checker (native)" "$REPO" "scripts/build-native-local.sh io-checker-native" docker \
     "$REPO/build/native/IO_Checker_Native.deb" "dir:$REPO/apps/io-checker-native;dir:$REPO/theme;dir:$REPO/scripts/build_native_app.sh"
 add_item io-checker-love "IO Checker (LÖVE 11.5 and 12.0)" "$REPO" "scripts/build_love_app.sh io-checker-love" luajit \

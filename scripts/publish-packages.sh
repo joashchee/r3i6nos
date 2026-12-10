@@ -13,10 +13,10 @@
 #
 # THE LIVE CATALOG IS KEPT. build first reads the catalog that is live now (index.json and its .sig from R3I6NOS_CATALOG_LIVE, default the release
 # below; a folder works too), checks its signature with the image's key, and keeps every entry this run does not replace: those .deb files stay on the
-# release as they are (--clobber only replaces what is uploaded), so publishing Commander does not drop the stream tools. No live catalog yet (HTTP 404,
+# release as they are (--clobber only replaces what is uploaded), so publishing NTTFiles does not drop the stream tools. No live catalog yet (HTTP 404,
 # or a folder without index.json) starts a new one; anything else (no network, a bad signature) stops, never a silent drop.
 #
-# WHAT IS IN IT by default: this repository's own builds (build/native/Commander.deb and IO_Checker_Native.deb) and the system package
+# WHAT IS IN IT by default: this repository's own builds (build/native/NTTFiles.deb and IO_Checker_Native.deb) and the system package
 # (build/system/r3i6nos-system.deb). The ports (Neumetik, Crunchy, ...) are the maintainer's own apps in their own repositories and some are
 # proprietary: a public release would make their files public, so each one is published only when named with --ports.
 #
@@ -88,7 +88,7 @@ done
 [ "$SYSTEM" = 1 ] && "$REPO/scripts/build-system-package.sh"
 
 if [ "${#FILES[@]}" -eq 0 ] && [ -z "$DROP" ]; then
-    for f in "$NATIVE_BUILD/Commander.deb" "$NATIVE_BUILD/IO_Checker_Native.deb" "$REPO/build/system/r3i6nos-system.deb"; do
+    for f in "$NATIVE_BUILD/NTTFiles.deb" "$NATIVE_BUILD/IO_Checker_Native.deb" "$REPO/build/system/r3i6nos-system.deb"; do
         if [ -f "$f" ]; then FILES+=("$f"); else echo "publish-packages: not published (no build): $(basename "$f")" >&2; fi
     done
     if [ -n "$PORT_NAMES" ]; then

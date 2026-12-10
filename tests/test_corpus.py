@@ -1,6 +1,6 @@
 """The test corpus (corpus/README.md): every file listed and committed, sorted into sub-folders, each the format it says, small, the parts made here
-rebuilt byte for byte, and every file Commander's viewer reads identified by Commander itself. Each file's opening by its own app is checked by
-scripts/build_corpus.sh, which needs the apps' repositories and Docker; this needs neither (it builds Commander with cc when it can)."""
+rebuilt byte for byte, and every file Commander's viewer reads identified by NTTFiles (once Commander) itself. Each file's opening by its own app is checked by
+scripts/build_corpus.sh, which needs the apps' repositories and Docker; this needs neither (it builds NTTFiles with cc when it can and its repository is beside this one)."""
 import gzip
 import importlib.util
 import io
@@ -154,24 +154,27 @@ class Corpus(unittest.TestCase):
         with zipfile.ZipFile(FILES / "archives/tool.jar") as zf:
             self.assertIn("META-INF/MANIFEST.MF", zf.namelist())
 
-    def test_commander_identifies_every_file_made_for_it(self):
+    def test_nttfiles_identifies_every_file_made_for_it(self):
+        nttfiles = Path(os.environ.get("NTTFILES_DIR") or ROOT.parent / "nttfiles")
+        if not (nttfiles / "src/nttfiles.c").is_file():
+            self.skipTest("needs the NTTFiles checkout beside this one (or NTTFILES_DIR)")
         cc, sdl = shutil.which("cc") or shutil.which("gcc"), shutil.which("sdl2-config")
         if not cc or not sdl:
-            self.skipTest("needs a C compiler and libsdl2-dev (sdl2-config) to build Commander")
+            self.skipTest("needs a C compiler and libsdl2-dev (sdl2-config) to build NTTFiles")
         _, rows = manifest_rows()
         commander_rows = [r for r in rows if r[5]]
         self.assertGreater(len(commander_rows), 150, "the corpus covers well over 150 of Commander's formats")
         with tempfile.TemporaryDirectory() as d:
-            exe = os.path.join(d, "commander")
+            exe = os.path.join(d, "nttfiles")
             flags = subprocess.run([sdl, "--cflags", "--libs"], capture_output=True, text=True, check=True).stdout.split()
-            subprocess.run([cc, "-std=c11", "-O1", "-w", "-I", str(ROOT / "theme"), "-o", exe, str(ROOT / "apps/commander-native/commander.c")] + flags + ["-lm"], check=True)
+            subprocess.run([cc, "-std=c11", "-O1", "-w", "-I", str(nttfiles / "src/ui/r36s"), "-I", str(ROOT / "theme"), "-o", exe, str(nttfiles / "src/nttfiles.c")] + flags + ["-lm"], check=True)
             bad = []
             for r in commander_rows:
                 out = subprocess.run([exe, "--info", str(FILES / r[0])], capture_output=True, text=True).stdout.splitlines()
                 got = out[0].split(None, 1)[1].strip() if out and out[0].startswith("Type") and len(out[0].split(None, 1)) > 1 else "(none)"
                 if got != r[5]:
-                    bad.append(f"{r[0]}: Commander says {got!r}, the manifest says {r[5]!r}")
-            self.assertEqual(bad, [], "Commander no longer identifies these as the manifest says (or the manifest is out of date: scripts/build_corpus.sh)")
+                    bad.append(f"{r[0]}: NTTFiles says {got!r}, the manifest says {r[5]!r}")
+            self.assertEqual(bad, [], "NTTFiles no longer identifies these as the manifest says (or the manifest is out of date: scripts/build_corpus.sh)")
 
     def test_the_love_app(self):
         with zipfile.ZipFile(FILES / "apps/hello.love") as z:

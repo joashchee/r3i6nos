@@ -12,7 +12,7 @@ A tiny operating system for the **R36S** handheld. It turns on, shows a simple m
 ## What you get
 
 - **A menu that starts at once** and lists your LÖVE games (11.5 and 12.0) and your native apps. Pages, never scrolling. Nothing is installed on your card that you did not put there.
-- **Built-in apps:** **Commander**, a two-panel file manager whose viewer opens about 150 formats (pictures, ANSI art, archives, packages, disk images, documents) and plays
+- **Built-in apps:** **NTTFiles** (once Commander; its own repository), a two-panel file manager whose viewer opens about 150 formats (pictures, ANSI art, archives, packages, disk images, documents) and plays
   music and video; the **IO Checker**, which checks every button, stick, the screen, the sound, both cards and what the OTG port brings, and writes a report;
   and, for testing, **PortMaster** (see [below](#portmaster-for-testing)).
 - **Settings** in the menu: **Network and SSH** (Wi-Fi or a USB Ethernet adapter, then log in from a computer), **Battery** (charge, use by app), **Sound mixer**,
@@ -150,7 +150,7 @@ love menu           # run the menu on a desktop (set R3I6NOS_ROMS to a test fold
 ```
 
 Layout and rules are in `CLAUDE.md`; what's next is in `ROADMAP.md`; what changed is in `CHANGELOG.md`; the design is in
-[the spec](docs/r36s_love_only_firmware_specification.md). The image carries only native `.deb` apps (Commander, the IO Checker, PortMaster) with the LÖVE 11.5 and 12.0 runtimes,
+[the spec](docs/r36s_love_only_firmware_specification.md). The image carries only native `.deb` apps (NTTFiles, the IO Checker, PortMaster) with the LÖVE 11.5 and 12.0 runtimes,
 `nttplay` (the one decoder of the ansiapps music formats), `nttview` (the retro picture decoder) and a minimal `ffmpeg`; the other apps are separate repositories, built by `scripts/build-ports.sh`.
 
 ## Disclaimer

@@ -5,6 +5,8 @@ whenever a change lands, dated the day it was made.
 
 ## Unreleased
 
+- **Commander is now NTTFiles, in its own repository** (2026-12-10; `~/Coding/nttfiles`, with its history; ROADMAP section 49), so more than one project can use it. `apps/commander-native/`, its tests, `build-commander.sh`, the format sweep and `app-commander.yml` are gone from here; `scripts/build-nttfiles.sh` builds `build/native/NTTFiles.deb` for the image, and `build.yml` has an `nttfiles` job (not run yet: the repository is not on GitHub). Package `r36s-nttfiles`, data folder `NTTFiles/` (Commander's saved settings are still read). Untested on a unit.
+
 - **The shared R36S build images** (2026-12-09; asked by tinyntt and pockette; `docs/BUILD-IMAGE.md`): `tools/build-image/` (`build` on rust:1.98-bookworm, `clean` with only libsdl2-2.0-0 and python3, `buildroot` for Pockette) and `scripts/r36s-image.sh KIND`, which prints a tag made from the definition's hash and builds the image if it is missing. Built, and the tools checked with no network; no port's script uses it yet.
 
 - **Nord is the default colour theme** (2026-12-09; asked by ansiapps-ui): Commander, the Font Editor and the IO Checker start on it when no theme is saved; a saved choice still wins. Self-tests pass (`check.sh --app` for the three); not seen on a unit.

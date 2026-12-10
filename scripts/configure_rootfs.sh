@@ -51,8 +51,8 @@ else
 fi
 
 # Default apps, built into the image so the menu is never empty (the games card's own files are listed beside
-# them, and replace one of the same name): only native ARM64 .deb apps (Commander and the native IO Checker, built by
-# build_native_apps.sh; deb_watcher.py installs them at boot). No LÖVE app is in the image (the LÖVE IO Checker stays in
+# them, and replace one of the same name): only native ARM64 .deb apps (NTTFiles, built by build-nttfiles.sh from
+# its own repository, and the native IO Checker, built by build_native_apps.sh; deb_watcher.py installs them at boot). No LÖVE app is in the image (the LÖVE IO Checker stays in
 # apps/io-checker-love/ for a card or a Mac). None is built here: each app has its own build.
 DEFAULTS="$ROOTFS/opt/loveos/defaults"
 rm -rf "$DEFAULTS"
@@ -65,9 +65,12 @@ done
 if [ -z "$have_native" ]; then
     echo "[!] No native default app in $NATIVE_BUILD: run scripts/build_native_apps.sh (the image will have no native app)" >&2
 fi
+if [ ! -f "$NATIVE_BUILD/NTTFiles.deb" ]; then
+    echo "[!] No NTTFiles.deb in $NATIVE_BUILD: run scripts/build-nttfiles.sh (the image will have no file manager)" >&2
+fi
 find "$DEFAULTS" -type d -exec chmod 755 {} + -o -type f -exec chmod 644 {} +
 
-# The minimal ffmpeg (tools/ffmpeg-min/README.md, built by scripts/build-ffmpeg-min.sh): Commander's Play tab and Picture tab (video, WebP, TIFF, PSD) and
+# The minimal ffmpeg (tools/ffmpeg-min/README.md, built by scripts/build-ffmpeg-min.sh): NTTFiles's Play tab and Picture tab (video, WebP, TIFF, PSD) and
 # Rec demo's H.264 + AAC encode find it as /usr/bin/ffmpeg. It is GPL-2.0-or-later (x264), so what that licence asks of whoever ships the binary
 # ships with it: the licence text, NOTICE (the source's URLs and hashes) and the build script and README (the configure flags). Under
 # /usr/share/ffmpeg-min, because the trim below deletes every other file in /usr/share/doc; only `copyright` stays there, pointing at it.
@@ -91,10 +94,10 @@ The licence text, the exact source (URLs and SHA-256 of both tarballs) and the b
 EOF
     chmod 644 "$ROOTFS/usr/share/doc/ffmpeg-min/copyright"
 else
-    echo "[!] No minimal ffmpeg in $FFMPEG_BUILD: run scripts/build-ffmpeg-min.sh (the image will have no ffmpeg: Commander shows only Info for video, WebP, TIFF and PSD, and Rec demo cannot make its .mp4)" >&2
+    echo "[!] No minimal ffmpeg in $FFMPEG_BUILD: run scripts/build-ffmpeg-min.sh (the image will have no ffmpeg: NTTFiles shows only Info for video, WebP, TIFF and PSD, and Rec demo cannot make its .mp4)" >&2
 fi
 
-# nttplay (ROADMAP section 27, built by scripts/build-nttplay.sh from the Neumetik repository): Neumetik's players as a command-line tool, so Commander plays
+# nttplay (ROADMAP section 27, built by scripts/build-nttplay.sh from the Neumetik repository): Neumetik's players as a command-line tool, so NTTFiles plays
 # MIDI, the Tracker's formats and music as text the way it plays video through ffmpeg: `nttplay probe FILE`, `nttplay decode FILE ...`. It is always part of
 # the image: /usr/bin/nttplay, under the same R36S grant as the other ansiapps command-line ports (Composer, Painter, Animator: free to use on the R36S and to
 # pass on complete and unmodified, source stays proprietary), with the third-party NOTICE (the ported code its replayers carry) in /usr/share/nttplay, because
@@ -134,12 +137,12 @@ EOF
     ln -sfn /usr/bin/nttplay-report "$ROOTFS/opt/loveos/bin/nttplay-report"
     ln -sfn /usr/bin/nttplay-demo "$ROOTFS/opt/loveos/bin/nttplay-demo"
 else
-    # Always in the image (CLAUDE.md rule 15): an image without it cannot play MIDI, tracker modules or music as text in Commander (found on the unit
+    # Always in the image (CLAUDE.md rule 15): an image without it cannot play MIDI, tracker modules or music as text in NTTFiles (found on the unit
     # 2026-11-17, 0.2.0), so this is an error. Only a test or a development image may go without: R3I6NOS_ALLOW_NO_NTTPLAY=1.
     if [ "${R3I6NOS_ALLOW_NO_NTTPLAY:-0}" = 1 ]; then
-        echo "[!] No nttplay in $NTTPLAY_BUILD (R3I6NOS_ALLOW_NO_NTTPLAY=1): the image will have no nttplay: Commander cannot play MIDI, tracker modules or music written as text" >&2
+        echo "[!] No nttplay in $NTTPLAY_BUILD (R3I6NOS_ALLOW_NO_NTTPLAY=1): the image will have no nttplay: NTTFiles cannot play MIDI, tracker modules or music written as text" >&2
     else
-        echo "[x] No nttplay in $NTTPLAY_BUILD: run scripts/build-nttplay.sh. The image must carry /usr/bin/nttplay (without it Commander cannot play MIDI, tracker modules or music written as text); R3I6NOS_ALLOW_NO_NTTPLAY=1 builds without it for a test only." >&2
+        echo "[x] No nttplay in $NTTPLAY_BUILD: run scripts/build-nttplay.sh. The image must carry /usr/bin/nttplay (without it NTTFiles cannot play MIDI, tracker modules or music written as text); R3I6NOS_ALLOW_NO_NTTPLAY=1 builds without it for a test only." >&2
         exit 1
     fi
 fi

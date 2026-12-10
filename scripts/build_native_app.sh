@@ -12,7 +12,7 @@
 #
 # Run as root in a Debian 12 container, so the binary links against Bookworm's SDL2 and glibc:
 #
-#   docker run --rm -v "$PWD":/src -w /src debian:bookworm scripts/build_native_app.sh commander-native --smoke
+#   docker run --rm -v "$PWD":/src -w /src debian:bookworm scripts/build_native_app.sh io-checker-native --smoke
 #
 # R3I6NOS_NATIVE_VERSION sets the package version (default 1.0).
 

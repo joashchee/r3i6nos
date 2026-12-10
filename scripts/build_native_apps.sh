@@ -13,7 +13,9 @@
 set -eu
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-rm -rf "${R3I6NOS_NATIVE_OUT:-$REPO/build/native}"
+# NTTFiles.deb is left alone: it comes from its own repository (scripts/build-nttfiles.sh), not from here.
+out="${R3I6NOS_NATIVE_OUT:-$REPO/build/native}"
+if [ -d "$out" ]; then find "$out" -mindepth 1 -maxdepth 1 ! -name NTTFiles.deb -exec rm -rf {} +; fi
 
 built=0
 for conf in "$REPO"/apps/*/app.conf; do

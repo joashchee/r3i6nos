@@ -8,7 +8,7 @@
 
 What goes, and only when the file's own bytes say it is that file (a file of yours that only has the name is left alone):
 
-- `._<name>` AppleDouble files (macOS writes one beside every file it copies to FAT or exFAT; the menu, deb_watcher and Commander
+- `._<name>` AppleDouble files (macOS writes one beside every file it copies to FAT or exFAT; the menu, deb_watcher and NTTFiles
   would take `._Game.love` for a game): only a regular file that starts with the AppleDouble magic 00 05 16 07.
 - `.DS_Store` (Finder's view settings): only a regular file that starts with 00 00 00 01 "Bud1".
 - `Thumbs.db` and `ehthumbs.db` (Windows' picture thumbnails): only a regular file that starts with the OLE signature D0 CF 11 E0.

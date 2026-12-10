@@ -4,8 +4,8 @@
 # Puts native .deb packages on a running R36S over SSH, so no card has to come out (docs/PACKAGES-OTA.md, method A).
 #
 #   scripts/push-packages.sh 192.168.1.50                 the newest local build of every port (scripts/ports.conf) and of this repo's
-#                                                         Commander and IO Checker (build/native), after one question
-#   scripts/push-packages.sh 192.168.1.50 build/native/Commander.deb      only these files
+#                                                         NTTFiles and IO Checker (build/native), after one question
+#   scripts/push-packages.sh 192.168.1.50 build/native/NTTFiles.deb      only these files
 #   scripts/push-packages.sh 192.168.1.50 "build/love-apps/Love 12.0/IO_Checker.love"   a LÖVE app: the runtime is the name of the folder it
 #                                                         is in ("Love 11.5" or "Love 12.0"), or --runtime 11.5|12.0; it goes to the card's
 #                                                         "Love <runtime>" folder, where the menu lists LÖVE games
@@ -39,7 +39,7 @@ SCP="${R3I6NOS_SCP:-scp}"
 LOVE_ARGS=()
 YES=0; DRY=0; CARD=""; MODE=push; REMOVE=""; UNIT="${R3I6NOS_UNIT:-}"; UNIT_GIVEN=0; FILES=(); LOVES=(); LOVE_RT=(); RUNTIME=""
 LOVE_BUILD="${R3I6NOS_LOVE_BUILD:-$REPO/build/love-apps}"   # this repo's LÖVE apps: <build>/Love 11.5/*.love and Love 12.0
-NATIVE_BUILD="${R3I6NOS_NATIVE_BUILD:-$REPO/build/native}"   # this repo's own Commander and IO Checker builds
+NATIVE_BUILD="${R3I6NOS_NATIVE_BUILD:-$REPO/build/native}"   # this repo's own NTTFiles and IO Checker builds
 usage() { sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; }
 die() { echo "push-packages: $*" >&2; exit 2; }
 while [ $# -gt 0 ]; do
@@ -101,7 +101,7 @@ if [ "${#FILES[@]}" -eq 0 ] && [ "${#LOVES[@]}" -eq 0 ]; then
         f="$(newest "$PORTS_ROOT/$dir/$rel")"
         if [ -n "$f" ]; then FILES+=("$f"); else MISSING+=("$name (no $PORTS_ROOT/$dir/$rel)"); fi
     done
-    for f in "$NATIVE_BUILD/Commander.deb" "$NATIVE_BUILD/IO_Checker_Native.deb"; do
+    for f in "$NATIVE_BUILD/NTTFiles.deb" "$NATIVE_BUILD/IO_Checker_Native.deb"; do
         if [ -f "$f" ]; then FILES+=("$f"); else MISSING+=("$(basename "$f" .deb) (not built: scripts/build-ports.sh)"); fi
     done
     # the LÖVE apps: every runtime's newest build of each name, from this repo's builds and from the LÖVE ports

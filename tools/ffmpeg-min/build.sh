@@ -4,8 +4,8 @@
 #
 # Pinned sources, each checked by hash: ffmpeg-5.1.6.tar.xz and x264 (stable, commit baee400, build 164: the one Debian 12 ships). x264 and zlib are
 # linked statically, so nothing but libc and libm is linked. **GPL-2.0-or-later** (--enable-gpl --enable-libx264; the maintainer accepted it on
-# 2026-11-11); no --enable-nonfree. ROADMAP section 20: Tier A (Commander's Play tab and Diskette's audio and video lists), Tier B (Rec demo's H.264 + AAC
-# encode on the unit) and WebP, TIFF and PSD stills (Commander's Picture tab).
+# 2026-11-11); no --enable-nonfree. ROADMAP section 20: Tier A (NTTFiles's Play tab and Diskette's audio and video lists), Tier B (Rec demo's H.264 + AAC
+# encode on the unit) and WebP, TIFF and PSD stills (NTTFiles's Picture tab).
 set -eu
 
 VER=5.1.6
@@ -76,7 +76,7 @@ done
 for m in mp4 rawvideo s16le matroska webm ipod; do "$MIN" -hide_banner -muxers 2>/dev/null | awk '{print $2}' | grep -qx "$m" || { echo "    MISSING muxer: $m"; fail=1; }; done
 for e in libx264 aac rawvideo pcm_s16le; do "$MIN" -hide_banner -encoders 2>/dev/null | awk '{print $2}' | grep -qx "$e" || { echo "    MISSING encoder: $e"; fail=1; }; done
 
-# decode what the full ffmpeg encodes, the way Commander's player does (player.h), and compare the bytes
+# decode what the full ffmpeg encodes, the way NTTFiles's player does (player.h), and compare the bytes
 T="$W/t"; mkdir -p "$T"
 V='scale=640:400:force_original_aspect_ratio=decrease:flags=neighbor,pad=640:400:(ow-iw)/2:(oh-ih)/2,fps=30'
 vcase() { # name container extra-encoder-args...
@@ -158,7 +158,7 @@ if ffmpeg -v error -f lavfi -i "sine=f=440:d=2" -vn -c:a aac -f adts -y "$T/x.aa
 fi
 echo "[*] no encoder exists in the reference ffmpeg for wmv3, vc1, svq3, vp6, wmapro: their decoders are in the binary but have not decoded a file"
 
-# stills, the way Commander's Picture tab asks (apps/commander-native/player.h pl_still): the first frame, native size, BGRA
+# stills, the way NTTFiles's Picture tab asks (nttfiles/src/player.h pl_still): the first frame, native size, BGRA
 scase() { # name file
     local a b
     a="$(ffmpeg -v error -i "$2" -frames:v 1 -f rawvideo -pix_fmt bgra pipe:1 2>&1 | md5sum | cut -c1-12)"
@@ -174,11 +174,11 @@ ffmpeg -v error -i "$T/s.png" -c:v tiff -compression_algo raw -y "$T/raw.tiff"; 
 ffmpeg -v error -i "$T/s.png" -c:v tiff -compression_algo lzw -y "$T/lzw.tiff"; scase "tiff lzw" "$T/lzw.tiff"
 ffmpeg -v error -i "$T/s.png" -c:v tiff -compression_algo deflate -y "$T/deflate.tiff"; scase "tiff deflate" "$T/deflate.tiff"
 ffmpeg -v error -i "$T/s.png" -c:v tiff -compression_algo packbits -y "$T/pack.tiff"; scase "tiff packbits" "$T/pack.tiff"
-# PNG (Commander and the demo tools hand it PNGs; zlib is already linked in for TIFF), by extension and by content alone
+# PNG (NTTFiles and the demo tools hand it PNGs; zlib is already linked in for TIFF), by extension and by content alone
 scase "png" "$T/s.png"
 cp "$T/s.png" "$T/png-no-extension"; scase "png, found by its content (no extension)" "$T/png-no-extension"
 ffmpeg -v error -f lavfi -i "color=c=red@0.5:s=320x240,format=rgba" -frames:v 1 -y "$T/alpha.png"; scase "png with alpha" "$T/alpha.png"
-# JPEG, baseline and progressive (Commander draws a progressive one through ffmpeg: images.h does not), by extension and by content alone
+# JPEG, baseline and progressive (NTTFiles draws a progressive one through ffmpeg: images.h does not), by extension and by content alone
 ffmpeg -v error -f lavfi -i gradients=s=320x240:n=4:seed=7 -frames:v 1 -y "$T/g.ppm"
 cjpeg -quality 90 "$T/g.ppm" > "$T/base.jpg"; scase "jpeg baseline" "$T/base.jpg"
 cjpeg -quality 90 -progressive "$T/g.ppm" > "$T/prog.jpg"; scase "jpeg progressive" "$T/prog.jpg"
