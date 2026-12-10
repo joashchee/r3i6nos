@@ -959,6 +959,6 @@ Why: the font's drafts (section 43) are to be redrawn by the maintainer, and 677
 Sections above that say Commander mean NTTFiles. Its open items are on `~/Coding/nttfiles/ROADMAP.md`.
 
 - [x] **Moved and renamed** (2026-12-10): `~/Coding/nttfiles`, with its history; `scripts/build-nttfiles.sh` builds it for the image; the corpus test uses it when it is beside this repo. **Untested on a unit.**
-- [ ] [S] **GitHub:** push `nttfiles` (maintainer: create the repository, public or private) before the next image from CI; the `nttfiles` job in `build.yml` has never run.
+- [x] **GitHub:** `joashchee/nttfiles` is up (private) and `PACKAGES_TOKEN` can read it (2026-12-10). The `nttfiles` job in `build.yml` has not run yet.
 - [ ] [S] **The package catalog:** if a published catalog lists Commander, publish with `--drop Commander`.
 - [ ] [S] **On the unit:** flash an image with NTTFiles, and delete any `native_deb/Commander.deb` left on a card (it would still be listed).
