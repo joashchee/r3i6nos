@@ -5,6 +5,8 @@ whenever a change lands, dated the day it was made.
 
 ## Unreleased
 
+## 0.4.0 (checkpoint 2026-12-11)
+
 - **A card written by the installer sets itself up on first boot** (2026-12-11; asked by r3i6nos-installer; `docs/TWO-SLOT-SETUP.md` section 13): `r3i6nos-setup` finds `r3i6nos-vendor/vendor-bundle.tar` on the games partition, installs the kernel modules, firmware and Mali driver from it after checking every file against its manifest, and restarts. The bundle is only read. Tested with fake cards; not run on a unit or with the installer's own bundle.
 
 - **Commander is now NTTFiles, in its own repository** (2026-12-10; `~/Coding/nttfiles`, with its history; ROADMAP section 49), so more than one project can use it. `apps/commander-native/`, its tests, `build-commander.sh`, the format sweep and `app-commander.yml` are gone from here; `scripts/build-nttfiles.sh` builds `build/native/NTTFiles.deb` for the image, and `build.yml` has an `nttfiles` job (not run yet: the repository is not on GitHub). Package `r36s-nttfiles`, data folder `NTTFiles/` (Commander's saved settings are still read). Untested on a unit.
