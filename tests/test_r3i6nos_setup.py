@@ -11,6 +11,7 @@ import os
 import re
 import shutil
 import sys
+import tarfile
 import tempfile
 import unittest
 from pathlib import Path
@@ -812,6 +813,137 @@ class Helpers(Fixture):
         self.assertEqual(out.getvalue().strip(), "mode=setup source=mmcblk0 root=mmcblk1")
         self.assertEqual(disk_hash(self.t / "dev/mmcblk1"), before)
         self.assertEqual(self.calls(), [])
+
+
+class Staged(Fixture):
+    """A card the installer wrote: its own bootloader, no drivers yet, the vendor bundle on its games partition. The tar is made here
+    in the layout of r3i6nos-installer's bundle.rs; the installer's own output has not been tried."""
+
+    BLOB = "libmali-bifrost-g31-rxp0-gbm.so"
+
+    def setUp(self):
+        super().setUp()
+        t = self.t
+        (t / "sys/block/mmcblk0").unlink()                 # no original card: only the one the installer wrote
+        self.new_card_replace(loader=True, p3=True)
+        (t / "dev/mmcblk1p3/r3i6nos-vendor").mkdir(parents=True)
+        (t / "root/usr/lib/aarch64-linux-gnu").mkdir(parents=True, exist_ok=True)
+        for n in ("libdrm.so.2", "libc.so.6"):
+            (t / "root/usr/lib/aarch64-linux-gnu" / n).write_bytes(b"lib")
+        self.types("mmcblk1p3", "exfat")
+        self.bundle()
+
+    def bundle(self, files=None, links=None, manifest=True, corrupt=None, extra=()):
+        files = dict(files if files is not None else {
+            "bootloader.bin": b"loader",
+            "boot/Image": b"kernel",
+            "rootfs/lib/modules/4.4.189/kernel/a.ko": b"\x7fELFmodule",
+            "rootfs/lib/firmware/x.bin": b"firmware",
+            f"rootfs/gpu/{self.BLOB}": Elf.elf(["libdrm.so.2", "libc.so.6"]),
+            "info/stock-gpu-libs.txt": ("# /usr/local/lib/aarch64-linux-gnu\n" f"file {self.BLOB}\n" f"link libmali.so -> {self.BLOB}\n"
+                                        "link libEGL.so.1 -> libmali.so\nlink libGLESv2.so.2 -> libmali.so\nlink libgbm.so.1 -> libmali.so\n").encode(),
+        })
+        links = {"rootfs/lib/modules/4.4.189/build": "/usr/src/linux-headers"} if links is None else links
+        tsv = "".join(f"{hashlib.sha256(d).hexdigest()}\t{len(d)}\t{n}\n" for n, d in files.items()).encode()
+        if corrupt:
+            files[corrupt] = bytes(len(files[corrupt]))
+        with tarfile.open(self.t / "dev/mmcblk1p3/r3i6nos-vendor/vendor-bundle.tar", "w", format=tarfile.GNU_FORMAT) as tar:
+            def add(name, data):
+                ti = tarfile.TarInfo(name)
+                ti.size, ti.mode = len(data), 0o644
+                tar.addfile(ti, io.BytesIO(data))
+            for n, d in files.items():
+                add(n, d)
+            for n, to in links.items():
+                ti = tarfile.TarInfo(n)
+                ti.type, ti.linkname = tarfile.SYMTYPE, to
+                tar.addfile(ti)
+            for n, d in extra:
+                add(n, d)
+            if manifest:
+                add("MANIFEST.tsv", tsv)
+
+    def detect(self):
+        with mock.patch.dict(os.environ, self.env):        # the fake mount and blkid are on its PATH
+            return load(self.env).detect()
+
+    def nothing_installed(self):
+        self.assertFalse((self.t / "root/opt/libmali").exists())
+        self.assertFalse((self.t / "root/usr/lib/modules").exists())
+        self.assertNotIn("systemctl --no-block reboot", self.calls())
+
+    def test_it_is_recognised(self):
+        mode, info = self.detect()
+        self.assertEqual((mode, info["root"]), ("staged", "mmcblk1"))
+
+    def test_the_drivers_are_installed_and_the_console_restarts(self):
+        bundle = self.t / "dev/mmcblk1p3/r3i6nos-vendor/vendor-bundle.tar"
+        before, disk = file_hash(bundle), disk_hash(self.t / "dev/mmcblk1")
+        code, _m = self.run_setup()
+        self.assertEqual(code, 0, self.err + self.report())
+        root = self.t / "root"
+        self.assertEqual((root / "usr/lib/modules/4.4.189/kernel/a.ko").read_bytes(), b"\x7fELFmodule")
+        self.assertEqual(os.readlink(root / "usr/lib/modules/4.4.189/build"), "/usr/src/linux-headers")
+        self.assertEqual((root / "usr/lib/firmware/x.bin").read_bytes(), b"firmware")
+        self.assertEqual(sorted(p.name for p in (root / "opt/libmali").iterdir()),
+                         ["libEGL.so.1", "libGLESv2.so.2", "libgbm.so.1", self.BLOB, "libmali.so"])
+        self.assertEqual([p for p in root.rglob("*.r3new")], [])
+        self.assertIn("systemctl --no-block reboot", self.calls())
+        self.assertIn("written by r3i6nos-installer", self.report())
+        self.assertTrue(self.report().endswith("end\n"))
+        # the card is only read apart from its root: the bundle stays, the raw disk is untouched, the games area is mounted read-only
+        self.assertEqual(file_hash(bundle), before)
+        self.assertEqual(disk_hash(self.t / "dev/mmcblk1"), disk)
+        games = [c for c in self.calls() if c.startswith("mount ") and "mmcblk1p3" in c]
+        self.assertTrue(games and all(" -o ro " in c for c in games), games)
+
+    def test_the_next_boot_is_normal(self):
+        self.assertEqual(self.run_setup()[0], 0)
+        self.assertEqual(self.detect()[0], "normal")
+
+    def test_a_cut_off_install_is_done_again(self):
+        self.assertEqual(self.run_setup()[0], 0)
+        (self.t / "var/vendor-installing").write_text("")
+        self.assertEqual(self.detect()[0], "staged")
+
+    def test_without_a_bundle_it_is_a_normal_boot(self):
+        (self.t / "dev/mmcblk1p3/r3i6nos-vendor/vendor-bundle.tar").unlink()
+        self.assertEqual(self.detect()[0], "normal")
+
+    def test_a_file_that_does_not_match_its_checksum(self):
+        self.bundle(corrupt="rootfs/lib/firmware/x.bin")
+        self.assertEqual(self.run_setup()[0], 1)
+        self.assertIn("does not match its checksum", self.report())
+        self.nothing_installed()
+
+    def test_a_bundle_with_no_manifest(self):
+        self.bundle(manifest=False)
+        self.assertEqual(self.run_setup()[0], 1)
+        self.assertIn("not copied completely", self.report())
+        self.nothing_installed()
+
+    def test_a_cut_short_tar(self):
+        p = self.t / "dev/mmcblk1p3/r3i6nos-vendor/vendor-bundle.tar"
+        p.write_bytes(p.read_bytes()[:1200])
+        self.assertEqual(self.run_setup()[0], 1)
+        self.assertIn("damaged", self.report())
+        self.nothing_installed()
+
+    def test_an_entry_that_climbs_out(self):
+        self.bundle(extra=[("rootfs/lib/firmware/../../../../escaped", b"x")])
+        self.assertEqual(self.run_setup()[0], 1)
+        self.assertIn("cannot be installed", self.report())
+        self.assertEqual(list(self.t.rglob("escaped")), [])
+        self.nothing_installed()
+
+    def test_an_entry_under_a_link(self):
+        outside = self.t / "outside"
+        outside.mkdir()
+        self.bundle(links={"rootfs/lib/firmware/out": str(outside)}, extra=[("rootfs/lib/firmware/out/escaped", b"x")])
+        self.assertEqual(self.run_setup()[0], 1)
+        self.assertIn("under a link", self.report())
+        self.assertEqual(list(outside.iterdir()), [])
+        self.nothing_installed()
 
 
 if __name__ == "__main__":

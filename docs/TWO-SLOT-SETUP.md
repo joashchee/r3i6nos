@@ -294,3 +294,35 @@ leaves the original byte-identical (T2, T3); the real copy time and memory of ab
 that the console shows the screen (and not the vendor's splash) and takes a button; a pad's presses as `event*` or `js*`; the whole flow (T6); a power cut at each step (T7); the backup's
 speed (T8). **Known limits:** a genuine R36S whose board file is not named `rk3326-*.dtb` would be refused (T10); `needed` libraries missing for the Mali blob are a FAIL line, not a stop.
 
+## 13. A card the installer wrote (the "staged" boot)
+
+**Written 2026-12-11, tested on a laptop with fake cards. Not run on a real R36S, and not yet with a bundle the installer made.**
+
+`r3i6nos-installer` (its `docs/DESIGN.md`) needs no carrier boot: the computer writes the bootloader and boot files itself. What
+it cannot write is ext4, so the drivers wait on the games partition and the console installs them on its first boot.
+
+**What the computer must leave on the card:**
+
+| Where | What |
+|---|---|
+| Sector 64 | the bootloader from the reader's original card |
+| Partition 1 (BOOT) | the original's boot files, `root=` pointed at the r3i6nos root UUID (as `inject-boot.sh` does) |
+| Partition 2 | the public r3i6nos image's root, unchanged |
+| Partition 3 (exFAT) | `r3i6nos-vendor/vendor-bundle.tar`: the installer's vendor bundle (`bundle.rs`) |
+
+Of the tar, `r3i6nos-setup` installs `rootfs/lib/modules`, `rootfs/lib/firmware` and the `libmali*` files of `rootfs/gpu` (with the
+links listed in `info/stock-gpu-libs.txt`). `MANIFEST.tsv` (`sha256<TAB>size<TAB>path`) is required.
+
+**When it runs:** the card has its own bootloader, `/opt/libmali` holds no driver (or an install was cut off:
+`/var/lib/r3i6nos/vendor-installing`), and the bundle is on partition 3. Any other boot is a normal one; a card with drivers
+never mounts anything to find this out.
+
+**What it does:** mounts partition 3 read-only; checks every entry stays inside its folder and every listed file is there at its
+size; checks the room; unpacks beside the final folders; compares every file with its checksum; only then renames them into place
+(the graphics driver last); writes the report to BOOT; restarts. A damaged bundle changes nothing, says so on screen and waits.
+
+**The bundle is never deleted** (CLAUDE.md rule 7; the maintainer's decision, 2026-12-11: the console keeps it). It takes about
+0.6 GB of the games partition.
+
+**Not checked here:** that the board is a genuine RK3326 R36S (rule 3). The console is already running the boot files by then, so
+the installer has to refuse a clone before it writes (its clone detection is still open).

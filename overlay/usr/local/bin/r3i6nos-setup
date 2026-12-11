@@ -3,7 +3,13 @@
 
     r3i6nos-setup          run at boot (r3i6nos-setup.service, as root, before the card mounts and the menu): does nothing and
                            exits at once unless this boot is a SETUP boot (below); then does the whole setup and powers off
-    r3i6nos-setup detect   print what a run would do ("mode=setup source=mmcblk0" or "mode=normal why=...") and change nothing
+    r3i6nos-setup detect   print what a run would do ("mode=setup source=mmcblk0", "mode=staged root=mmcblk0" or "mode=normal why=...")
+                           and change nothing
+
+A STAGED boot is the first boot of a card the r3i6nos-installer wrote on a computer: the card has its own bootloader and boot files
+already, its root has no Mali driver yet, and its games partition holds the vendor bundle the installer made from the reader's own
+original card (r3i6nos-vendor/vendor-bundle.tar). The drivers are checked against the bundle's MANIFEST.tsv, installed into this root,
+and the console restarts. The bundle is only read, never deleted (CLAUDE.md rule 7).
 
 A SETUP boot is one where the disk the root filesystem is on has no bootloader of its own (nothing at sector 64) and another card in
 the other slot has the layout of an original R36S card. That is what happens when the original card sits in the left slot (TF1) with
@@ -39,6 +45,7 @@ import select
 import shutil
 import subprocess
 import sys
+import tarfile
 import textwrap
 import time
 import zlib
@@ -81,6 +88,9 @@ BACKUP_MARGIN = 256 << 20               # and must leave this much free
 STEP_WEIGHTS = [4, 2, 0, 6, 40, 6, 2]   # how much of the overall bar each step is worth; the backup's (index 2) is set when it is chosen
 BACKUP_WEIGHT = 60
 TIP = "Keep the console charged or plugged in until it switches off."
+STAGED_BUNDLE = "r3i6nos-vendor/vendor-bundle.tar"      # on the games partition; written by r3i6nos-installer
+BUNDLE_TREES = {"rootfs/lib/modules": "usr/lib/modules", "rootfs/lib/firmware": "usr/lib/firmware", "rootfs/gpu": "opt/libmali"}
+GPU_LIST = "info/stock-gpu-libs.txt"
 
 
 class Stop(Exception):
@@ -201,7 +211,7 @@ def mem_available():
 
 
 def detect():
-    """(mode, info): mode is "setup" with info["source"] and info["head"], or "normal" with info["why"]."""
+    """(mode, info): mode is "setup" with info["source"] and info["head"], "staged" with info["root"], or "normal" with info["why"]."""
     root = root_disk()
     if not root:
         return "normal", {"why": "cannot tell which disk the root filesystem is on"}
@@ -210,6 +220,8 @@ def detect():
     except OSError as e:
         return "normal", {"why": f"cannot read {root}: {e}"}
     if any(own):
+        if drivers_wanted() and staged_bundle_there(root):
+            return "staged", {"root": root}
         return "normal", {"why": f"{root} has its own bootloader"}
     for disk in other_disks(root):
         try:
@@ -275,6 +287,28 @@ class Mounts:
         self.done = []
 
 
+def drivers_wanted():
+    """True when this root has no Mali driver yet, or an install from a bundle was cut off part way."""
+    if (VAR / "vendor-installing").exists():
+        return True
+    return not any((ROOT / "opt" / "libmali").glob("libmali*"))
+
+
+def staged_bundle_there(root):
+    """Whether this card's own games partition holds a vendor bundle (looked at read-only, then unmounted)."""
+    dev = part_dev(root, 3)
+    if not dev.exists():
+        return False
+    mounts = Mounts()
+    try:
+        mnt = mounts.ro(dev, RUN / "setup" / "staged-probe", fstype(dev) or "exfat")
+        return (mnt / STAGED_BUNDLE).is_file()
+    except (Stop, OSError, subprocess.SubprocessError):
+        return False
+    finally:
+        mounts.close()
+
+
 # ---- the screen and the report --------------------------------------------------------------------------------------------------
 class Screen:
     """The kernel console, 64 columns, redrawn from the top so nothing scrolls (CLAUDE.md rule 5's spirit; this runs before the theme exists).
@@ -285,6 +319,7 @@ class Screen:
     def __init__(self, steps, weights=None):
         self.steps, self.weights = steps, list(weights or [1] * len(steps))
         self.marks, self.msg, self.sub, self.current = {}, "", 0.0, None
+        self.tip = TIP
         self.on = ENV("R3I6NOS_SETUP_COLS", "64") != "0"
         self._last = None
         self.started, self.took = {}, {}       # seconds each step took, for the report (trial T6: how long does it all take?)
@@ -333,7 +368,7 @@ class Screen:
             m = {"done": "[x]", "now": "[>]", "skip": "[-]", "fail": "[!]"}.get(self.marks.get(i), "[ ]")
             lines.append(f"  {m} {name}"[:w + 2])
         words = [ln for part in self.msg.split("\n") for ln in (textwrap.wrap(part, w - 2) or [""])][:3]
-        lines += [""] + ["  " + ln for ln in words] + [self.bar("This step", self.sub), self.bar("Overall", self.overall()), "", ("  " + TIP)[:w + 2]]
+        lines += [""] + ["  " + ln for ln in words] + [self.bar("This step", self.sub), self.bar("Overall", self.overall()), "", ("  " + self.tip)[:w + 2]]
         note = battery_note()
         if note:
             lines.append(("  " + note)[:w + 2])
@@ -350,6 +385,7 @@ class Screen:
 class Report:
     def __init__(self):
         self.items, self.section = [], "setup"
+        self.how = "r3i6nos-setup, the first boot of a card made with the original in the left slot"
 
     def add(self, status, key, value):
         self.items.append((self.section, status, " ".join(str(key).replace(":", " ").split()), " ".join(str(value).split())))
@@ -357,7 +393,7 @@ class Report:
     def text(self, version="?"):
         counts = {"PASS": 0, "FAIL": 0, "INFO": 0, "SKIP": 0}
         out = ["# r3i6nos device report", f"app: r3i6nos-setup {version} (r3i6nos)", f"made: {time.strftime('%Y-%m-%d %H:%M:%S')}",
-               "how: r3i6nos-setup, the first boot of a card made with the original in the left slot",
+               f"how: {self.how}",
                "for: Claude. Copy r3i6nos-setup-report.txt from the BOOT drive to a computer and give it to Claude in the r3i6nos repo.", ""]
         last = None
         for sec, st, k, v in self.items:
@@ -565,6 +601,24 @@ def tree_size(top):
     return total
 
 
+def gpu_links(names, links, whose):
+    """The links ({name: target}) that lead to one of the driver files `names`; Stop when a library SDL needs is not among them."""
+    def resolves(n):
+        for _ in range(10):
+            if n in names:
+                return True
+            n = links.get(n)
+            if n is None:
+                return False
+        return False
+
+    kept = {n: t for n, t in links.items() if resolves(n) and n not in names}
+    missing = [n for n in GPU_REQUIRED if n not in names and n not in kept]
+    if missing and not ALLOW_PARTIAL:
+        raise Stop(f"{whose} does not provide " + ", ".join(missing) + " (set R3I6NOS_GPU_ALLOW_PARTIAL=1 to go on anyway)")
+    return kept
+
+
 def gpu_plan(src_root):
     """{files: [paths], links: {name: target}, dir} for the Mali blob, or Stop. Same rules as scripts/inject_rootfs.py."""
     for cand in GPU_DIRS:
@@ -580,21 +634,7 @@ def gpu_plan(src_root):
             elif p.is_file() and p.name.lower().startswith("libmali"):
                 files.append(p)
         if files:
-            names = {p.name for p in files}
-
-            def resolves(n):
-                for _ in range(10):
-                    if n in names:
-                        return True
-                    n = links.get(n)
-                    if n is None:
-                        return False
-                return False
-
-            kept = {n: t for n, t in links.items() if resolves(n) and n not in names}
-            missing = [n for n in GPU_REQUIRED if n not in names and n not in kept]
-            if missing and not ALLOW_PARTIAL:
-                raise Stop("the original's graphics driver does not provide " + ", ".join(missing) + " (set R3I6NOS_GPU_ALLOW_PARTIAL=1 to go on anyway)")
+            kept = gpu_links({p.name for p in files}, links, "the original's graphics driver")
             return {"files": files, "links": kept, "dir": cand}
     raise Stop("no Mali graphics driver (libmali) found on the original card")
 
@@ -740,6 +780,120 @@ def needed_problems():
             if not any((d / n).exists() for d in search):
                 out.append(f"{p.name} needs {n}, which this system does not have")
     return info, out
+
+
+# ---- the vendor bundle the installer staged (a STAGED boot) ---------------------------------------------------------------------
+BAD_BUNDLE = "The drivers file the installer put on this card is damaged: "
+
+
+def bundle_dest(name):
+    """(tree, path under it) for a bundle member that gets installed, else None."""
+    for tree in BUNDLE_TREES:
+        if name == tree:
+            return tree, ""
+        if name.startswith(tree + "/"):
+            return tree, name[len(tree) + 1:]
+    return None
+
+
+def bundle_plan(tar):
+    """Read the bundle's headers, manifest and driver link list; Stop if anything is missing or would land outside its tree."""
+    members, manifest, gpu_list = [], {}, ""
+    for m in tar:
+        if m.name == "MANIFEST.tsv" and m.isfile():
+            for line in tar.extractfile(m).read().decode("utf-8", "surrogateescape").splitlines():
+                f = line.split("\t", 2)
+                if len(f) == 3 and f[1].isdigit():
+                    manifest[f[2]] = (f[0], int(f[1]))
+        elif m.name == GPU_LIST and m.isfile():
+            gpu_list = tar.extractfile(m).read().decode("utf-8", "replace")
+        elif bundle_dest(m.name):
+            if any(p in ("", ".", "..") for p in m.name.split("/")) or not (m.isfile() or m.isdir() or m.issym()):
+                raise Stop(BAD_BUNDLE + f"it has an entry that cannot be installed ({m.name}).")
+            members.append(m)
+    if not manifest:
+        raise Stop(BAD_BUNDLE + "it has no list of its files, so it was probably not copied completely.")
+    symlinks = {m.name for m in members if m.issym()}
+    files = {m.name: m for m in members if m.isfile()}
+    for m in members:
+        parts = m.name.split("/")
+        if any("/".join(parts[:i]) in symlinks for i in range(1, len(parts))):
+            raise Stop(BAD_BUNDLE + f"an entry sits under a link ({m.name}).")
+    for name, (_, size) in manifest.items():
+        if bundle_dest(name) and (name not in files or files[name].size != size):
+            raise Stop(BAD_BUNDLE + f"{name} is missing or cut short.")
+    unlisted = sorted(set(files) - set(manifest))
+    if unlisted:
+        raise Stop(BAD_BUNDLE + f"{unlisted[0]} is not in its list of files.")
+    if not any(n.startswith("rootfs/lib/modules/") for n in files):
+        raise Stop(BAD_BUNDLE + "it has no kernel modules.")
+    blobs = {n.split("/")[-1]: m for n, m in files.items() if n.startswith("rootfs/gpu/") and n.count("/") == 2 and n.split("/")[-1].lower().startswith("libmali")}
+    if not blobs:
+        raise Stop(BAD_BUNDLE + "it has no Mali graphics driver (libmali).")
+    links = {}
+    for line in gpu_list.splitlines():
+        if line.startswith("link ") and " -> " in line:
+            name, target = line[5:].split(" -> ", 1)
+            if "/" not in name and name not in ("", ".", ".."):
+                links[name] = os.path.basename(target.strip())
+    kept = gpu_links(set(blobs), links, "the graphics driver in the drivers file")
+    # of the gpu folder only the libmali files are installed, with the links rebuilt from the list
+    members = [m for m in members if bundle_dest(m.name)[0] != "rootfs/gpu"] + list(blobs.values())
+    return {"members": members, "manifest": manifest, "links": kept, "bytes": sum(m.size for m in members if m.isfile())}
+
+
+def install_bundle(tar, plan, say):
+    """Unpack the drivers beside their final places, read every file back against the manifest, and only then rename them in."""
+    tmp = {tree: str(ROOT / final) + ".r3new" for tree, final in BUNDLE_TREES.items()}
+    present = {bundle_dest(m.name)[0] for m in plan["members"]}
+    for tree in present:
+        shutil.rmtree(tmp[tree], ignore_errors=True)
+        os.makedirs(tmp[tree])
+    total, done = max(1, 2 * plan["bytes"]), [0]
+
+    def tick(msg, n):
+        done[0] += n
+        say(msg, done[0] / total)
+
+    def target(m):
+        tree, rel = bundle_dest(m.name)
+        return os.path.join(tmp[tree], rel) if rel else tmp[tree]
+
+    files = [m for m in plan["members"] if m.isfile()]
+    for m in plan["members"]:
+        if m.isdir():
+            os.makedirs(target(m), exist_ok=True)
+    for m in files:
+        q = target(m)
+        os.makedirs(os.path.dirname(q), exist_ok=True)
+        with tar.extractfile(m) as src, open(q, "wb") as out:
+            shutil.copyfileobj(src, out, 1 << 20)
+        os.chmod(q, (m.mode & 0o777) | 0o400)
+        tick("Unpacking the drivers...", m.size)
+    # links go in after every file, so nothing is ever written through one
+    for m in plan["members"]:
+        if m.issym():
+            os.makedirs(os.path.dirname(target(m)), exist_ok=True)
+            os.symlink(m.linkname, target(m))
+    for name, to in plan["links"].items():
+        os.symlink(to, os.path.join(tmp["rootfs/gpu"], name))
+    os.sync()
+    for m in files:
+        if sha_file(target(m)) != plan["manifest"][m.name][0]:
+            raise Stop(BAD_BUNDLE + f"{m.name} does not match its checksum.")
+        tick("Checking the drivers...", m.size)
+    VAR.mkdir(parents=True, exist_ok=True)
+    (VAR / "vendor-installing").write_text("")
+    os.sync()
+    notes = []
+    for tree in BUNDLE_TREES:               # the graphics driver is last: its presence is what says the drivers are in
+        if tree in present:
+            replace_dir(tmp[tree], ROOT / BUNDLE_TREES[tree])
+            notes.append((tree.split("/")[-1], sum(len(f) for _, _, f in os.walk(ROOT / BUNDLE_TREES[tree]))))
+    os.sync()
+    (VAR / "vendor-installing").unlink()
+    say("Drivers installed.", 1.0)
+    return notes
 
 
 # ---- the boot area of this card ---------------------------------------------------------------------------------------------------
@@ -1156,6 +1310,103 @@ def setup(info, screen, report):
         mounts.close()
 
 
+STAGED_STEPS = ["Check the drivers file", "Install the drivers"]
+
+
+def setup_staged(info, screen, report):
+    root = info["root"]
+    mounts = Mounts()
+    report.add("INFO", "this card", f"{root}, written by the installer")
+    note = battery_note()
+    if note:
+        report.add("FAIL" if note.startswith("LOW") else "INFO", "battery", note)
+    for key, text in (("kernel", os.uname().release if hasattr(os, "uname") else None), ("kernel command line", read_text(PROC / "cmdline")),
+                      ("memory available at start", mem_available())):
+        if text:
+            report.add("INFO", key, text)
+    say = screen.say
+    try:
+        screen.mark(0, "now")
+        say("Reading the drivers file on this card...", 0.1)
+        dev = part_dev(root, 3)
+        mnt = mounts.ro(dev, RUN / "setup" / "staged", fstype(dev) or "exfat")
+        try:
+            with tarfile.open(mnt / STAGED_BUNDLE, "r:") as tar:
+                plan = bundle_plan(tar)
+                free = shutil.disk_usage(ROOT).free
+                need = plan["bytes"]
+                report.add("INFO", "room on this card", f"{free // 1048576} MB free, {need // 1048576} MB needed")
+                if free < need + (64 << 20):
+                    raise Stop(f"This card's system area has {free // 1048576} MB free but the drivers need {need // 1048576} MB, so nothing was changed.")
+                report.add("PASS", "drivers file", f"{len(plan['members'])} entries, {need // 1048576} MB, complete")
+                screen.mark(0, "done")
+                screen.mark(1, "now")
+                notes = install_bundle(tar, plan, say)
+        except tarfile.TarError as e:
+            raise Stop(BAD_BUNDLE + f"it cannot be read ({e}).")
+        for name, count in notes:
+            report.add("PASS", f"installed {name}", f"{count} entries, compared with the checksums in the drivers file")
+        info_needs, missing = needed_problems()
+        for blob, need_libs in info_needs:
+            report.add("INFO", f"{blob} needs", " ".join(need_libs) or "(nothing)")
+        for m in missing:
+            report.add("FAIL", "graphics driver link", m)
+        screen.mark(1, "done")
+        return {"sig": "installer", "missing_libs": len(missing)}
+    finally:
+        mounts.close()
+
+
+def switch(verb):
+    """Restart or switch off. --no-block: this unit is still running, as r3i6nos-poweroff does."""
+    os.sync()
+    for cmd in (["systemctl", "--no-block", verb], [verb]):
+        try:
+            if run(cmd, 60).returncode == 0:
+                break
+        except (OSError, subprocess.SubprocessError):
+            continue
+
+
+def main_staged(info):
+    (RUN / "setup-state").write_text("mode=staged\n")
+    screen, report = Screen(STAGED_STEPS, [1, 9]), Report()
+    screen.tip = "Keep the console charged or plugged in until it restarts."
+    report.how = "r3i6nos-setup, the first boot of a card written by r3i6nos-installer"
+    try:
+        if ensure_boot_mounted(info["root"], "none") is None:
+            log("this card's BOOT was not mounted: mounted it for the report")
+    except Stop as e:
+        log(str(e))                       # only the report needs BOOT; it falls back to /run
+    ok, message, extra = False, "", {}
+    try:
+        extra = setup_staged(info, screen, report)
+        ok = True
+        report.add("PASS" if not extra["missing_libs"] else "FAIL", "setup", "finished")
+    except Stop as e:
+        message = str(e)
+        report.add("FAIL", "setup", message)
+    except Exception as e:
+        message = f"Unexpected problem: {e}"
+        report.add("FAIL", "setup", message)
+    path = finish(ok, report, screen, extra)
+    if ok:
+        screen.final(["Done. The console restarts by itself.", "", "Leave the card where it is.",
+                      f"A report is on the card's BOOT drive: {Path(path).name}" if path else "",
+                      "Graphics driver check: see the report." if extra.get("missing_libs") else ""])
+        time.sleep(float(ENV("R3I6NOS_SETUP_PAUSE", "5")))
+        switch("reboot")
+        return 0
+    screen.final(["Setup stopped.", "", message, "", "Switch the console off (hold the power button), write the card",
+                  "again with the installer, or ask on Discord:", "https://discord.gg/6q8mrKRKqh",
+                  f"The report is on the card's BOOT drive: {Path(path).name}" if path else ""])
+    log(message)
+    if ENV("R3I6NOS_SETUP_PAUSE") is None:
+        button_pressed(10 ** 6)
+        run(["poweroff"], 60)
+    return 1
+
+
 def finish(ok, report, screen, extra):
     for i, name in enumerate(screen.steps):
         if i in screen.took:
@@ -1173,7 +1424,8 @@ def finish(ok, report, screen, extra):
 def main(argv):
     if len(argv) == 2 and argv[1] == "detect":
         mode, info = detect()
-        print(f"mode=setup source={info['source']} root={info['root']}" if mode == "setup" else f"mode=normal why={info['why']}")
+        print(f"mode=setup source={info['source']} root={info['root']}" if mode == "setup"
+              else f"mode=staged root={info['root']}" if mode == "staged" else f"mode=normal why={info['why']}")
         return 0
     if len(argv) != 1:
         print("usage: r3i6nos-setup | r3i6nos-setup detect", file=sys.stderr)
@@ -1184,6 +1436,8 @@ def main(argv):
     except Exception as e:           # never fail an ordinary boot
         log(f"could not decide whether this is a setup boot: {e}")
         return 0
+    if mode == "staged":
+        return main_staged(info)
     if mode != "setup":
         (RUN / "setup-state").write_text(f"mode=normal\nwhy={info['why']}\n")
         log(info["why"])
@@ -1212,13 +1466,7 @@ def main(argv):
                       f"A report is on the card's BOOT drive: {Path(path).name}" if path else "",
                       "Graphics driver check: see the report." if extra.get("missing_libs") else ""])
         time.sleep(float(ENV("R3I6NOS_SETUP_PAUSE", "8")))
-        os.sync()
-        for cmd in (["systemctl", "--no-block", "poweroff"], ["poweroff"]):   # --no-block: this unit is still running, as r3i6nos-poweroff does
-            try:
-                if run(cmd, 60).returncode == 0:
-                    break
-            except (OSError, subprocess.SubprocessError):
-                continue
+        switch("poweroff")
         return 0
     screen.final(["Setup stopped. Nothing was changed on the original card.", "", message, "",
                   "Switch the console off (hold the power button), and ask on Discord:", "https://discord.gg/6q8mrKRKqh",
