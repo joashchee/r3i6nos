@@ -76,7 +76,7 @@ The device report answers the first two (below). One thing about USB 2.0: an Eth
   server in every LÖVE and C app; one daemon is smaller.) How an app learns a mirror is on, without polling, is an open design point.
 - **Pages that are not cells** (Commander's picture viewer and video, any pixel canvas): the mirror falls back to changed **32x32 tiles**, hashed, LZ4 or
   zstd, sent only when redrawn, at a low rate; or says "this screen is a picture" and shows the cells around it. Decide after the cells work.
-- **The page:** a canvas painted with ANSIapps Mono at 10x20 (SIL OFL 1.1: the credit and `NOTICE` come with it), the 16 VGA colours, scaled to the
+- **The page:** a canvas painted with ANSIapps Mono at 10x20 (MIT: the credit and `NOTICE` come with it), the 16 VGA colours, scaled to the
   window with `image-rendering: pixelated` or drawn as text for any size; the top bar's version line is part of the cells. **Non-interactive**, like the
   widescreen dashboard (CLAUDE.md): it sends no input to the unit.
 - **Access:** listens only on the interface the person chose (the gadget's `usb0` or the adapter's), with a **random token** in the address, shown on

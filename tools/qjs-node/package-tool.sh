@@ -67,8 +67,8 @@ if [ -n "$share" ] && grep -q '^#@hero ' "$APP/$COMMANDS"; then
     fi
     python3 "$HERE/demo.py" --bake "$OUT/bin/$NAME-demo" "$NAME" "$APP_NAME" "$VERSION" "$PKG" "${commit:-nogit}" "${cdate:-unknown}" "${DESC#*: }" "$R3/theme/font/ansiapps-mono/ansiapps_cp437.h"
     demo="$OUT/bin/$NAME-demo"
-    # the font is ANSIapps Mono (SIL OFL 1.1): its credit and licence travel with the package (the demo draws with it)
-    { printf -- '\n---- ANSIapps Mono font (the Rec demo draws with it; SIL OFL 1.1) ----\n\n'; cat "$R3/theme/font/ansiapps-mono/README.txt"; printf '\n\n'; cat "$R3/theme/font/ansiapps-mono/OFL.txt"; } >> "$OUT/NOTICE"
+    # the font is ANSIapps Mono (MIT): its credit and licence travel with the package (the demo draws with it)
+    { printf -- '\n---- ANSIapps Mono font (the Rec demo draws with it; MIT) ----\n\n'; cat "$R3/theme/font/ansiapps-mono/README.txt"; printf '\n\n'; cat "$R3/theme/font/ansiapps-mono/LICENSE-MIT"; } >> "$OUT/NOTICE"
 fi
 # shellcheck disable=SC2086  # $demo is empty or one path
 MAKE_DEB_SHARE="$share" "$HERE/make-deb.sh" "$OUT/$NAME.deb" "$PKG" "$VERSION" "$DESC" "$OUT/copyright" "$OUT/NOTICE" "$OUT/bin/$NAME" "$OUT/bin/$NAME-report" $demo

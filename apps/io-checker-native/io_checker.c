@@ -1951,7 +1951,7 @@ static void compose(App *a, R3Screen *s, Uint32 now) {
     if (a->overlay == OV_MENU) r3_mm_draw(s, &a->mm, r3_themes[a->theme].name);
     else if (a->overlay == OV_ABOUT) {
         static const char *const lines[] = {"The R36S's hardware check: buttons, sticks, video,", "sound, files and the OTG port, and a device report.",
-                                            "Font: ANSIapps Mono, SIL OFL 1.1.", "Code: MIT. No network, no telemetry.", NULL};
+                                            "Font: ANSIapps Mono, MIT.", "Code: MIT. No network, no telemetry.", NULL};
         r3_about_draw(s, "IO Checker", VERSION, BUILD_LINE, lines);
     } else if (a->overlay == OV_THEME) r3_theme_pick_draw(s, a->theme_sel, a->theme);
     else if (a->overlay == OV_KEYMAP) r3_km_draw(s, &a->km);
@@ -3541,7 +3541,7 @@ static int selftest_logic(void) {
         r3_mm_open(&a->mm); a->overlay = OV_MENU;
         PRESS(L_A); CHECK(a->overlay == OV_ABOUT, "About");
         compose(a, &s, t);
-        CHECK(screen_has(&s, "About") && screen_has(&s, "v" VERSION) && screen_has(&s, "SIL OFL 1.1"), "the About box has the version and the font credit");
+        CHECK(screen_has(&s, "About") && screen_has(&s, "v" VERSION) && screen_has(&s, "ANSIapps Mono, MIT"), "the About box has the version and the font credit");
         PRESS(L_B); CHECK(a->overlay == OV_NONE, "a key closes About");
         r3_mm_open(&a->mm); a->overlay = OV_MENU; PRESS(L_DOWN); PRESS(L_A);
         CHECK(a->overlay == OV_THEME && a->theme_sel == 0, "Colour theme opens the picker");

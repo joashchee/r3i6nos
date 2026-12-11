@@ -6,7 +6,7 @@
  * one, two or more cells, edited together on one canvas, so a two-cell icon is drawn across its seam and not as two separate tiles. The pictures
  * the compiled tables share between code points (blank staff cells, the Greek capitals that are Latin shapes) are not shared here: an edit
  * changes the one code point, and the edits file is kept for the font's own repository (ansiapps-mono-font), where a person folds it in.
- * Licence of what it edits: SIL OFL 1.1 (theme/font/ansiapps-mono/README.txt). The editor itself is MIT, like theme/. */
+ * Licence of what it edits: MIT (theme/font/ansiapps-mono/README.txt). The editor itself is MIT, like theme/. */
 #ifndef FE_MODEL_H
 #define FE_MODEL_H
 

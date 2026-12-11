@@ -203,13 +203,15 @@ class Portrait(unittest.TestCase):
 
 class Licence(unittest.TestCase):
     def test_licence_files_and_credit(self):
-        self.assertIn("SIL OPEN FONT LICENSE", (D / "OFL.txt").read_text())
+        mit = (D / "LICENSE-MIT").read_text()
+        self.assertIn("MIT License", mit)
+        self.assertTrue((D / "OFL.txt").read_text().endswith(mit), "other repositories still copy OFL.txt: it carries the same licence")
         self.assertIn("clean-room", (D / "README.txt").read_text())
         notice = (ROOT / "NOTICE").read_text()
         self.assertIn("ANSIapps Mono", notice)
-        self.assertIn("SIL Open Font License", notice)
+        self.assertIn("Licence: MIT, copyright (c) 2026 Joash Chee", notice)
         for f in D.glob("*.h"):
-            self.assertIn("SIL OFL 1.1", f.read_text()[:800], f.name)
+            self.assertIn("MIT", f.read_text()[:800], f.name)
 
     def test_no_cc_by_sa_font_left_in_the_theme(self):
         for p in (ROOT / "theme").rglob("*"):

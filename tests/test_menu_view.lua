@@ -234,7 +234,7 @@ do
   snap("about answer")
   settings.press(dialog, "back"); pick("Licences"); rows = draw(); has(table.concat(rows, "\n"), "MIT licence")
   snap("about licences")
-  settings.press(dialog, "pagedown"); rows = draw(); has(table.concat(rows, "\n"), "SIL Open Font License 1.1")
+  settings.press(dialog, "pagedown"); rows = draw(); has(table.concat(rows, "\n"), "font/ansiapps-mono/LICENSE-MIT")
   snap("about licences 2")
 end
 

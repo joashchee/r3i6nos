@@ -5,6 +5,8 @@ whenever a change lands, dated the day it was made.
 
 ## Unreleased
 
+- **ANSIapps Mono re-imported from its 0.3.0, and credited as MIT** (2026-12-11; `ansiapps-mono-font` `7b01364`): the font left the SIL Open Font License in its 0.2.2, with no reserved name. `theme/font/ansiapps-mono/LICENSE-MIT` is the licence; `OFL.txt` stays for now, holding a note and the MIT text, because other repositories' builds copy it by that name. About boxes, `NOTICE`, the packages' doc folders, the screen mirror page and the docs say MIT. U+F001 and U+F002 are now the code page 437 smiling faces, not fi and fl. Not yet seen on a unit.
+
 ## 0.4.0 (checkpoint 2026-12-11)
 
 - **A card written by the installer sets itself up on first boot** (2026-12-11; asked by r3i6nos-installer; `docs/TWO-SLOT-SETUP.md` section 13): `r3i6nos-setup` finds `r3i6nos-vendor/vendor-bundle.tar` on the games partition, installs the kernel modules, firmware and Mali driver from it after checking every file against its manifest, and restarts. The bundle is only read. Tested with fake cards; not run on a unit or with the installer's own bundle.

@@ -25,7 +25,7 @@ A tiny operating system for the **R36S** handheld. It turns on, shows a simple m
 - **No console emulators, no telemetry, no accounts, and no network at boot.** It goes online only when you choose it.
 
 **The font:** every screen is drawn in **ANSIapps Mono**, the official font of ansiapps, here at 10 x 20 pixels with 5,099 characters (code page 437, box, block and Braille sets, accents, Greek, Cyrillic, music, gamepad buttons, key caps, icons, wide and tall versions of them, a portrait maker's parts and game glyphs).
-It is drawn clean-room and free to use under the SIL Open Font License 1.1: [what it is and how to use it](docs/ANSIAPPS-MONO-FONT.md).
+It is drawn clean-room and free to use under the MIT licence: [what it is and how to use it](docs/ANSIAPPS-MONO-FONT.md).
 
 **Help, news and updates:** join the community on Discord, <https://discord.gg/6q8mrKRKqh>.
 
@@ -167,5 +167,5 @@ project, Debian or anyone else whose names appear here; those names belong to th
 
 ## Licence
 
-MIT, see `LICENSE`, **except the font** (`theme/font/ansiapps-mono/`), which is ANSIapps Mono under the SIL Open Font License 1.1 (`theme/font/ansiapps-mono/OFL.txt`; see `NOTICE`).
+MIT, see `LICENSE`. The font (`theme/font/ansiapps-mono/`) is ANSIapps Mono, also MIT, with its own copyright notice (`theme/font/ansiapps-mono/LICENSE-MIT`; see `NOTICE`).
 LÖVE is zlib-licensed; the minimal ffmpeg is GPL-2.0-or-later and PortMaster is MIT; the base system and runtimes keep their own licences (`NOTICE`).

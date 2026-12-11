@@ -453,7 +453,7 @@ class Page(unittest.TestCase):
 
     def test_the_page_carries_the_font_credit_and_stays_read_only(self):
         html = PAGE.read_text()
-        self.assertIn("SIL Open Font License 1.1", html)
+        self.assertIn("ANSIapps Mono, MIT licence", html)
         self.assertIn("ANSIapps Mono", html)
         for forbidden in ("XMLHttpRequest", "fetch(", "WebSocket", "sendBeacon", ".send("):
             self.assertNotIn(forbidden, html, "the page must send nothing to the unit")

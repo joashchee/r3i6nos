@@ -166,7 +166,7 @@ so a unit can draw a minute of video in about a second.
   draw taken first, then three phases measured the way the device report measures a command (CPU seconds, % of a core, wake-ups a second, peak memory, the draw in mW):
   **the tool's commands, drawing the frames, and the encode** (ffmpeg's own rusage), the busiest other processes, the total energy over idle, the time left, a
   wake-up goal of at most 200 a second per phase of a second or more, and a "cut first" line. It reads `report.py`'s readers from the `<command>-report` installed beside it.
-- **Credit:** the font is ANSIapps Mono (SIL OFL 1.1), so the package's NOTICE carries its README and licence when the demo is built in.
+- **Credit:** the font is ANSIapps Mono (MIT), so the package's NOTICE carries its README and licence when the demo is built in.
 
 **Not done / untested:** nothing has run on a unit (a Mac and Debian 12 arm64 under Docker only; the packaging smoke test runs the whole tour with `--no-video`); the video with the
 real ffmpeg is tested on a Mac only. The `.r3f` frames Commander plays are not written by this recorder (it keeps the PNG stream instead).

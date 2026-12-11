@@ -57,7 +57,7 @@ for f in nttplay-report nttplay-demo; do
     [ -L "$R/opt/loveos/bin/$f" ]                 || fail "$f is not linked into the tools folder, so Settings cannot list it"
 done
 [ -s "$R/usr/share/nttplay/commands.txt" ]        || fail "nttplay's commands.txt is not in the image"
-grep -q 'SIL OPEN FONT LICENSE' "$R/usr/share/nttplay/NOTICE-font" || fail "the font's credit does not travel with nttplay-demo"
+grep -q 'MIT License' "$R/usr/share/nttplay/NOTICE-font" || fail "the font's credit does not travel with nttplay-demo"
 grep -q '^APP = "nttplay"' "$R/usr/bin/nttplay-demo" || fail "nttplay-demo has no baked app name (the menu reads it)"
 for f in NOTICE build.sh README.md; do [ -s "$R/usr/share/ffmpeg-min/$f" ] || fail "ffmpeg's $f (the source offer) is not in the image"; done
 grep -q 'f4fa066278f7a47feab316fef905f4db0d5e9b589451949740f83972b30901bd' "$R/usr/share/ffmpeg-min/NOTICE" || fail "NOTICE does not give the ffmpeg source's hash"
@@ -70,7 +70,7 @@ if [ -f /usr/share/common-licenses/GPL-2 ]; then [ -s "$R/usr/share/ffmpeg-min/G
 [ -f "$R/opt/loveos/menu/main.lua" ]            || fail "menu not installed"
 [ -f "$R/opt/loveos/theme/r3i6nos_ansiapps.lua" ] || fail "theme not installed"
 [ -f "$R/opt/loveos/theme/font/ansiapps-mono/ansiapps_cp437.lua" ]        || fail "theme font data not installed"
-[ -f "$R/opt/loveos/theme/font/ansiapps-mono/OFL.txt" ]                   || fail "the font's licence must ship with the theme"
+[ -f "$R/opt/loveos/theme/font/ansiapps-mono/LICENSE-MIT" ]                   || fail "the font's licence must ship with the theme"
 [ -f "$R/opt/loveos/theme/font/ansiapps-mono/README.txt" ]                || fail "ANSIapps Mono's credit must ship with it"
 [ -f "$R/opt/loveos/theme/font/ansiapps-mono/ansiapps_mono10x20.lua" ]    || fail "ANSIapps Mono's Lua table must ship with the theme"
 [ -f "$R/opt/loveos/test-files/MANIFEST.tsv" ] || fail "the test corpus is not on the boot disk"

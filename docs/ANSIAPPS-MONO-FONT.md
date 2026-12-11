@@ -3,11 +3,11 @@
 **ANSIapps Mono is the one official font of the ansiapps family and of every r3i6nos app** (decided 2026-11-25). It is a 10 x 20 pixel monospace bitmap font here (the font's own
 repository, `ansiapps-mono-font`, also makes an 8 x 16 size): **5,099 code points and 2,216 named glyphs** (gamepad buttons and states, keys, a piano, music notation, UI widgets,
 system status, coding symbols, two-cell app and file icons, the **portrait maker's 692 parts** and the **game glyphs**), with **113 wide and 28 tall counterparts** of glyphs
-that otherwise take one cell. It is **clean-room** (drawn from a written brief and the Unicode character names; no other font's shapes were used) and **SIL Open Font License 1.1**
-(Reserved Font Name "ANSIapps Mono"). It replaced R3i6nos Mono and, under it, the IBM VGA 8x16 font (VileR, CC BY-SA 4.0): **no CC BY-SA file is in this repository any more**.
+that otherwise take one cell. It is **clean-room** (drawn from a written brief and the Unicode character names; no other font's shapes were used) and **MIT licensed**
+(copyright Joash Chee; SIL OFL 1.1 until the font's 0.2.2, with a reserved name that is gone too). It replaced R3i6nos Mono and, under it, the IBM VGA 8x16 font (VileR, CC BY-SA 4.0): **no CC BY-SA file is in this repository any more**.
 
 **Status:** the tables are generated and checked on a Mac (C, Lua, JSON, the mirror page, the IO Checker's self-test, `tests/test_ansiapps_font.py`). **Not yet looked at on a real
-R36S**, and the font itself is the maintainer's to approve (its repository's roadmap: "10 x 20 size ... pending approval").
+R36S**. The maintainer approved every glyph batch and the 10 x 20 size on 2026-12-03 (the font repository's `provenance/LOG.md`).
 
 ## The policy
 
@@ -35,7 +35,8 @@ R36S**, and the font itself is the maintainer's to approve (its repository's roa
 | `ansiapps_cp437.h`, `.lua` | code page 437 on the font (byte to code point, the 10x20 bitmap by byte, the 8x16 bitmap for ANSI art, the glyph hash both themes check) |
 | `ansiapps_portrait.h`, `.lua` | the portrait maker's parts, slot kinds, layouts, joins and the font's own join counts (for the IO Checker's checks) |
 | `AnsiappsMono10x20-Regular.bdf` | the bitmap font (Pyxel, X11, the Font Editor) |
-| `OFL.txt`, `README.txt`, `glyph-coverage-report.txt` | the licence, the credit, the live counts |
+| `LICENSE-MIT`, `README.txt`, `glyph-coverage-report.txt` | the licence, the credit, the live counts |
+| `OFL.txt` | the MIT text under the licence file's old name, for other repositories' builds that still copy it |
 
 `scripts/build_ansiapps_font.py` reads the font's repository (`../ansiapps-mono-font`, or `$ANSIAPPS_MONO_DIR`; build it there first: `node tools/build.mjs && node tools/build10x20.mjs`).
 `--check` writes nothing and exits 1 when a committed file differs; `scripts/check.sh` runs it when the repository is beside this one and says NOT RUN when it is not.

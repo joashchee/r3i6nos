@@ -17,7 +17,7 @@ sed -e "s|@TOOL@|nttplay|; s|@APP@|$APP|; s|@VERSION@|$COMMIT|; s|@PACKAGE@|nttp
 python3 "$REPO/tools/qjs-node/demo.py" --bake "$OUT/nttplay-demo" nttplay "$APP" "$COMMIT" nttplay "$COMMIT" "$DATE" "Neumetik's players as a command-line tool" "$REPO/theme/font/ansiapps-mono/ansiapps_cp437.h"
 chmod 755 "$OUT/nttplay-report" "$OUT/nttplay-demo"
 cp "$REPO/tools/nttplay/commands.txt" "$OUT/commands.txt"
-# the font is ANSIapps Mono (SIL OFL 1.1) and the demo draws with it: its credit and licence travel with nttplay's NOTICE
-{ printf -- '---- ANSIapps Mono font (nttplay-demo draws with it; SIL OFL 1.1) ----\n\n'; cat "$REPO/theme/font/ansiapps-mono/README.txt"; printf '\n\n'; cat "$REPO/theme/font/ansiapps-mono/OFL.txt"; } > "$OUT/NOTICE-font"
+# the font is ANSIapps Mono (MIT) and the demo draws with it: its credit and licence travel with nttplay's NOTICE
+{ printf -- '---- ANSIapps Mono font (nttplay-demo draws with it; MIT) ----\n\n'; cat "$REPO/theme/font/ansiapps-mono/README.txt"; printf '\n\n'; cat "$REPO/theme/font/ansiapps-mono/LICENSE-MIT"; } > "$OUT/NOTICE-font"
 grep -q '^#@hero ' "$OUT/commands.txt" || die "commands.txt has no #@hero lines"
 echo "[*] $OUT: nttplay-report, nttplay-demo, commands.txt, NOTICE-font"

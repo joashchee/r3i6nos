@@ -51,7 +51,7 @@ builds are **not** moved onto the mapping yet (the Lua theme has no reader or ma
 
 | Item | Does here |
 |---|---|
-| **About** | Name, `v<version> <commit> <date>` (the commit comes from `scripts/build_native_app.sh`; `dev` when built by hand), the font credit (ANSIapps Mono, SIL OFL 1.1), MIT, no network or telemetry. Any key closes. |
+| **About** | Name, `v<version> <commit> <date>` (the commit comes from `scripts/build_native_app.sh`; `dev` when built by hand), the font credit (ANSIapps Mono, MIT), MIT, no network or telemetry. Any key closes. |
 | **Colour theme** | The theme picker (Nord by default since 2026-12-09, VGA Classic a choice, the 13 bundled themes; moving shows the theme at once, A keeps it, B goes back). **The choice is saved** in `<app data folder>/settings.conf` (`theme=<name>`) and read at the next start. The video test patterns are pixels and do not change. |
 | **Device report** | The device report below. |
 | **Rec demo** | **Not built yet:** the item is there (rule 17: never missing), and answers "Rec demo is not built for IO Checker yet." (rule 11 is open for this app; ROADMAP section 39.) |

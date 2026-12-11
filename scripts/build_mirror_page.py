@@ -4,7 +4,7 @@ ANSIapps Mono (theme/font/ansiapps-mono/ansiapps-mono.json; CP437 by the table i
 code page 437 table embedded as base64, so the unit serves one file and needs no font.
 
 Standard library only. Usage: scripts/build_mirror_page.py [--check]  (--check writes nothing and exits 1 if the committed page differs.)
-The font is SIL OFL 1.1 (theme/font/ansiapps-mono/, NOTICE): the page carries the credit and the licence note in its own comment and footer.
+The font is MIT (theme/font/ansiapps-mono/, NOTICE): the page carries the credit and the licence note in its own comment and footer.
 """
 import base64
 import json

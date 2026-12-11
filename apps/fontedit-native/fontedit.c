@@ -472,7 +472,7 @@ static void draw_overlay(App *a, R3Screen *s) {
     if (a->overlay == OV_MENU) r3_mm_draw(s, &a->mm, r3_themes[a->theme].name);
     else if (a->overlay == OV_ABOUT) {
         static const char *const lines[] = {"Edits the ANSIapps Mono font and other bitmap fonts,", "with its multi-cell glyphs first.",
-            "Font: SIL OFL 1.1 (theme/font/). App: MIT.", "Untested on a real R36S.", NULL};
+            "Font: MIT (theme/font/). App: MIT.", "Untested on a real R36S.", NULL};
         r3_about_draw(s, APP, VERSION, BUILD_LINE, lines);
     } else if (a->overlay == OV_THEME) r3_theme_pick_draw(s, a->theme_sel, a->theme);
     else if (a->overlay == OV_KEYMAP) r3_km_draw(s, &a->km);
