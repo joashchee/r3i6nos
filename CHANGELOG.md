@@ -5,6 +5,8 @@ whenever a change lands, dated the day it was made.
 
 ## Unreleased
 
+## 0.4.1 (checkpoint 2026-12-13)
+
 - **nttplay rebuilt from ansiapps-packages `452adbf`** (2026-12-13; asked by neumetik): a Cortex-A35 build with one codegen unit, `companion=` from `probe`, `nttplay formats` and the text fixes. `scripts/build-nttplay.sh` in Docker, smoke test ok, 9.2 MB, needs GLIBC 2.34. 48 of the corpus's 61 music and audio files give sound; the rest are refused (header-only stubs, WMA, a cue sheet). Not yet in an image or run on a unit; speed not measured.
 - **ANSIapps Mono re-imported from its 0.3.0, and credited as MIT** (2026-12-11; `ansiapps-mono-font` `7b01364`): the font left the SIL Open Font License in its 0.2.2, with no reserved name. `theme/font/ansiapps-mono/LICENSE-MIT` is the licence; `OFL.txt` stays for now, holding a note and the MIT text, because other repositories' builds copy it by that name. About boxes, `NOTICE`, the packages' doc folders, the screen mirror page and the docs say MIT. U+F001 and U+F002 are now the code page 437 smiling faces, not fi and fl. Not yet seen on a unit.
 
