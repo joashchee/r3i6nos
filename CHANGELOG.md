@@ -5,6 +5,8 @@ whenever a change lands, dated the day it was made.
 
 ## Unreleased
 
+## 0.4.2 (checkpoint 2026-12-15)
+
 - **PortMaster and the runtimes Pyxel, Ren'Py and Solarus in the package catalog** (2026-12-15, the maintainer): PortMaster 2026.11.17.0700-2, Pyxel 2.2.8, Ren'Py 8.3.4 and Solarus 1.6.5, each rebuilt from its pinned, hash-checked source. AGS, Godot and the DOS runtime are not published (the public list is the runtimes confirmed in ROADMAP section 33). `scripts/build-runtimes.sh` now writes `X-R3i6nos-Kind: tool`, which it lacked, so the catalog lists the runtimes as tools, not apps (`tests/test_runtimes.sh` checks it; `tests/test_runtimes_docker.sh` passes). The catalog now has 10 entries; fetched by asset id, the index, its signature and every file are the build, and the signature verifies with the image's key. Getting them on a unit is untested.
 
 - **IO Checker 2.1 and system package 0.4.1.330 in the package catalog** (2026-12-15, the maintainer): replacing IO Checker 1.0 (the 2026-11-30 build) and system package 0.2.0.301. The system package was rebuilt from `f9aecab` and **needs a 0.4.1 base** (the maintainer chose to keep the build's default): a unit flashed with an older image is told to reflash. Fetched by asset id, `index.json`, its signature and both files are byte for byte the build, the signature verifies with the image's key, and all six entries' files have matching hashes. Right after an upload GitHub's plain download link serves the previous index for a few minutes; in that window a unit's get of a replaced file fails its hash check and installs nothing. Getting either on a unit is untested.
