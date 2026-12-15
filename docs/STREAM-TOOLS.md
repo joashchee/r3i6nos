@@ -28,11 +28,11 @@ Measured on 2026-11-19 (`.deb` is xz; installed is the sum of the files; both in
 
 | Package | `.deb` | Installed | Native code | Licence | Notes |
 |---|---|---|---|---|---|
-| `r3i6nos-ytdlp` 2026.11.23 | 10.0 MiB (10,484,300 B) | 17.4 MiB | QuickJS-ng (1.2 MiB, libc and libm only), pycryptodomex (AES) | Unlicense; QuickJS-ng MIT | 8.4 MiB is yt-dlp itself (3.0 MiB as released, plus its byte code), 7.0 MiB pycryptodomex, 1.2 MiB QuickJS-ng, 0.15 MiB the challenge solver |
-| `r3i6nos-gallery-dl` 1.32.20 | 2.2 MiB (2,261,788 B) | 12.2 MiB | none | **GPL-2.0-only** | `requests` and its four pure-Python dependencies; its `.py` files are its source |
-| `r3i6nos-streamlink` 8.6.3 | 7.3 MiB (7,682,292 B) | 40.4 MiB | lxml, pycryptodome (aarch64 wheels) | BSD-2-Clause; pycountry is LGPL-2.1 | 20 packages; **21 MiB of pycountry translations are removed** (the code falls back to English; checked) |
+| `r3i6nos-ytdlp` 2026.12.12 | 10.0 MiB (10,513,840 B) | 17.4 MiB | QuickJS-ng (1.2 MiB, libc and libm only), pycryptodomex (AES) | Unlicense; QuickJS-ng MIT | 8.4 MiB is yt-dlp itself (3.0 MiB as released, plus its byte code), 7.0 MiB pycryptodomex, 1.2 MiB QuickJS-ng, 0.15 MiB the challenge solver |
+| `r3i6nos-gallery-dl` 1.32.22 | 2.2 MiB (2,282,468 B) | 12.3 MiB | none | **GPL-2.0-only** | `requests` and its four pure-Python dependencies; its `.py` files are its source |
+| `r3i6nos-streamlink` 8.6.3 | 7.5 MiB (7,889,196 B) | 40.9 MiB | lxml, pycryptodome (aarch64 wheels) | BSD-2-Clause; pycountry is LGPL-2.1 | 20 packages; **21 MiB of pycountry translations are removed** (the code falls back to English; checked) |
 
-**All three: 19.5 MiB packed, 70.1 MiB installed** (2026-12-01: yt-dlp 2026.11.23, lxml 6.2.1). gallery-dl is the cheapest thing to add (2 MiB, no native code). streamlink is the most expensive (lxml, trio and pycryptodome); it earns its place
+**All three: 19.7 MiB packed, 70.7 MiB installed** (2026-12-15: yt-dlp 2026.12.12, gallery-dl 1.32.22). gallery-dl is the cheapest thing to add (2 MiB, no native code). streamlink is the most expensive (lxml, trio and pycryptodome); it earns its place
 only for live streams (Twitch and similar) that yt-dlp does not handle as well. Nothing else is worth shipping: `youtube-dl` is stale, `you-get` and `lux` cover less, and Invidious or Piped
 need a server someone runs (no accounts, no network unless chosen: rule 6). Python 3.11 and `ssl` come from the image's own `python3-minimal` and `libpython3-stdlib` (the test installs only those).
 
@@ -85,7 +85,7 @@ Three limits a frontend must design for (all measured):
 
 ## Updating
 
-yt-dlp is the part that goes stale, so the build is arranged to make a new release cheap, and a **weekly CI job tells you when one is out**: `.github/workflows/streamtools-fresh.yml` runs `scripts/check-streamtools-fresh.sh` every Monday and **fails when the pin in `pins.conf` is behind yt-dlp's latest release** (which is how GitHub emails the maintainer); the log has the lines to paste and the rebuild commands. It changes nothing. Tested against a fake GitHub (`tests/test_streamtools.sh`: current, newer, older, a bad tag, an unreachable API); run once against the real API on 2026-11-19, it said `2026.10.26` is the latest. **It has run on GitHub:** on 2026-12-01 it failed as meant, reporting 2026.11.23, and the pin was moved (CHANGELOG).
+yt-dlp is the part that goes stale, so the build is arranged to make a new release cheap, and a **weekly CI job tells you when one is out**: `.github/workflows/streamtools-fresh.yml` runs `scripts/check-streamtools-fresh.sh` every Monday and **fails when the pin in `pins.conf` is behind yt-dlp's latest release** (which is how GitHub emails the maintainer); the log has the lines to paste and the rebuild commands. It changes nothing. Tested against a fake GitHub (`tests/test_streamtools.sh`: current, newer, older, a bad tag, an unreachable API); run once against the real API on 2026-11-19, it said `2026.10.26` is the latest. **It has run on GitHub:** on 2026-12-01 it failed as meant, reporting 2026.11.23, and the pin was moved (CHANGELOG); it failed again on 2026-12-07 and 2026-12-15 (2026.12.06, then 2026.12.12), and the pin moved to 2026.12.12 on 2026-12-15.
 
 1. `scripts/build-streamtools.sh --latest` prints the newest yt-dlp release, its zipapp's sha256 (from the release's own `SHA2-256SUMS`) and the newest versions of the Python packages; nothing is changed.
 2. Edit `tools/streamtools/pins.conf` (the hash is checked, so read what changed first), run `scripts/build-streamtools.sh --relock` to rewrite `lock/*.txt`, then `scripts/build-streamtools.sh` and

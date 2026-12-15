@@ -5,6 +5,8 @@ whenever a change lands, dated the day it was made.
 
 ## Unreleased
 
+- **yt-dlp 2026.12.12, gallery-dl 1.32.22** (2026-12-15; the weekly freshness check had failed as meant on 2026-12-07 and 2026-12-15, missing 2026.12.06 and 2026.12.12; `docs/STREAM-TOOLS.md`, "Updating"): `tools/streamtools/pins.conf` moved from 2026.11.23 (the sha256 matches the release's own `SHA2-256SUMS`). Upstream: YouTube fixes, the challenge solver yt-dlp-ejs 0.9.0, some deprecated internal helpers; nothing breaking, licence unchanged. `--relock` also moved idna 3.22 and pycryptodome 4.8.0. `scripts/build-streamtools.sh`, `tests/test_streamtools_docker.sh` and the live YouTube request pass (25 formats, the challenge solved by QuickJS-ng with solver 0.9.0, format 18 piped into ffmpeg-min); `scripts/check-streamtools-fresh.sh` now says current. Not yet in the signed catalog (the maintainer's key); untested on a unit.
+
 ## 0.4.1 (checkpoint 2026-12-13)
 
 - **nttplay rebuilt from ansiapps-packages `452adbf`** (2026-12-13; asked by neumetik): a Cortex-A35 build with one codegen unit, `companion=` from `probe`, `nttplay formats` and the text fixes. `scripts/build-nttplay.sh` in Docker, smoke test ok, 9.2 MB, needs GLIBC 2.34. 48 of the corpus's 61 music and audio files give sound; the rest are refused (header-only stubs, WMA, a cue sheet). Not yet in an image or run on a unit; speed not measured.
