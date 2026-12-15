@@ -44,6 +44,7 @@ for n in pyxel renpy solarus ags godot; do
     for f in NOTICE copyright SOURCE; do [ -s "$S/$n/usr/share/doc/$pkg/$f" ] || fail "$n: no $f"; done
     grep -q "^Package: $pkg\$" "$S/$n/DEBIAN/control" || fail "$n: control"
     grep -q "^Architecture: arm64" "$S/$n/DEBIAN/control" || fail "$n: control arch"
+    grep -q "^X-R3i6nos-Kind: tool$" "$S/$n/DEBIAN/control" || fail "$n: control kind (the catalog lists it as a tool)"
     bash -n "$S/$n/usr/bin/r3i6nos-run-$n" || fail "$n: launcher syntax"
 done
 grep -q "GPL-3.0-or-later" "$S/solarus/usr/share/doc/r3i6nos-runtime-solarus/NOTICE" || fail "solarus NOTICE does not name the licence"

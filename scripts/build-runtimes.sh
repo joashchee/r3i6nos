@@ -149,6 +149,7 @@ Installed-Size: $size_kb
 Depends: $DEPENDS
 Section: games
 Priority: optional
+X-R3i6nos-Kind: tool
 Homepage: $SOURCE_URL
 Description: $DESC
 CONTROL
