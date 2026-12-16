@@ -5,6 +5,9 @@ whenever a change lands, dated the day it was made.
 
 ## Unreleased
 
+- **The shared R36S build images moved to Pockette** (2026-12-16, the maintainer): `scripts/r36s-image.sh` only forwards to
+  Pockette's `tools/r36s-image.sh` (`docs/BUILD-IMAGE.md`).
+
 ## 0.4.2 (checkpoint 2026-12-15)
 
 - **PortMaster and the runtimes Pyxel, Ren'Py and Solarus in the package catalog** (2026-12-15, the maintainer): PortMaster 2026.11.17.0700-2, Pyxel 2.2.8, Ren'Py 8.3.4 and Solarus 1.6.5, each rebuilt from its pinned, hash-checked source. AGS, Godot and the DOS runtime are not published (the public list is the runtimes confirmed in ROADMAP section 33). `scripts/build-runtimes.sh` now writes `X-R3i6nos-Kind: tool`, which it lacked, so the catalog lists the runtimes as tools, not apps (`tests/test_runtimes.sh` checks it; `tests/test_runtimes_docker.sh` passes). The catalog now has 10 entries; fetched by asset id, the index, its signature and every file are the build, and the signature verifies with the image's key. Getting them on a unit is untested.
